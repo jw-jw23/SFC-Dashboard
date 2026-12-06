@@ -52,7 +52,6 @@ for c in git node npx curl shasum; do
   command -v "$c" >/dev/null 2>&1 || stop "'$c' ontbreekt. Zie HOE-PUBLICEREN.md, stap 1."
 done
 [ -f "$BRON" ] || stop "$BRON niet gevonden in $(pwd). Laat Claude de nieuwe versie hier neerzetten."
-grep -q 'staticrypt' "$BRON" && stop "$BRON is al versleuteld. De bron moet de onversleutelde versie zijn."
 grep -q '<title>SFC Security Dashboard' "$BRON" || stop "$BRON lijkt niet op het dashboard (titel ontbreekt)."
 tail -c 200 "$BRON" | grep -qi '</html>' || stop "$BRON is niet compleet (geen </html> aan het eind)."
 git check-ignore -q "$BRON" || stop "$BRON staat niet in .gitignore. Zo zou de onversleutelde versie in git kunnen komen."
@@ -69,66 +68,17 @@ if ! git merge-base --is-ancestor origin/site origin/main; then
 fi
 echo "OK, op $(git log -1 --format='%h %s' | cut -c1-70)"
 
-# ---------------------------------------------------------------- wachtwoord
-stap "3/6  Wachtwoord"
+# ---------------------------------------------------------------- klaarzetten
+# Sinds 6 dec 2026 (stap 4) is er geen gedeeld wachtwoord (StatiCrypt) meer: iedereen logt in met een
+# eigen account en de plannen komen pas na inloggen uit de database. index.html is dus de bron zelf.
+stap "3/6  Klaarzetten"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-PW=""
-if heeft_keychain; then
-  PW="$(security find-generic-password -s "$KC_SERVICE" -a "$KC_ACCOUNT" -w 2>/dev/null || true)"
-fi
-[ -z "$PW" ] && PW="${SFC_WACHTWOORD:-}"
-NIEUW=0
-if [ -z "$PW" ]; then
-  printf "Wachtwoord van het dashboard (je ziet niets tijdens het typen): "
-  read -rs PW; echo
-  [ -n "$PW" ] || stop "Geen wachtwoord ingevuld."
-  NIEUW=1
-fi
-export STATICRYPT_PASSWORD="$PW"
-
-# Controleer het wachtwoord op de huidige site: anders sluit een typfout iedereen buiten.
-mkdir -p "$TMP/oud"
-if ! npx --yes "$STATICRYPT" index.html --decrypt -c false -s "$SALT" -d "$TMP/oud" >"$TMP/log" 2>&1 \
-   || [ ! -s "$TMP/oud/index.html" ]; then
-  [ "$NIEUW" = 0 ] && wachtwoord_wissen
-  cat "$TMP/log" | tail -3
-  stop "Dit wachtwoord opent de huidige site niet. Er is niets gepubliceerd. Probeer het opnieuw."
-fi
-if [ "$NIEUW" = 1 ] && heeft_keychain; then
-  security add-generic-password -U -s "$KC_SERVICE" -a "$KC_ACCOUNT" -w "$PW"
-  echo "Wachtwoord klopt en is bewaard in de sleutelhanger (Keychain)."
-else
-  echo "Wachtwoord klopt."
-fi
-
-if cmp -s "$BRON" "$TMP/oud/index.html"; then
-  groen "Geen wijzigingen: de bron is precies wat er al live staat. Klaar."
-  exit 0
-fi
-
-# ---------------------------------------------------------------- versleutelen
-stap "4/6  Versleutelen"
-mkdir -p "$TMP/in" "$TMP/uit" "$TMP/check"
-cp "$BRON" "$TMP/in/index.html"
-npx --yes "$STATICRYPT" "$TMP/in/index.html" -c false -d "$TMP/uit" \
-  -s "$SALT" --short --remember 30 \
-  --template-title "SFC Security Dashboard" \
-  --template-instructions "Enter the password to open the dashboard." \
-  --template-button "Open" \
-  --template-placeholder "Password" \
-  --template-remember "Remember me for 30 days" \
-  --template-error "Incorrect password" \
-  --template-toggle-show "Show password" \
-  --template-toggle-hide "Hide password" \
-  --template-color-primary "#6e0c2c" \
-  --template-color-secondary "#f5f1ea" >"$TMP/log" 2>&1 || { cat "$TMP/log"; stop "Versleutelen mislukt."; }
-# Proef: terug ontsleutelen moet exact de bron opleveren.
-npx --yes "$STATICRYPT" "$TMP/uit/index.html" --decrypt -c false -s "$SALT" -d "$TMP/check" >/dev/null 2>&1 \
-  && cmp -s "$BRON" "$TMP/check/index.html" || stop "Controle na versleutelen mislukt. Er is niets gepubliceerd."
-grep -q 'staticrypt' "$TMP/uit/index.html" || stop "Uitvoer is niet versleuteld."
-cp "$TMP/uit/index.html" index.html
-echo "OK, index.html versleuteld en gecontroleerd."
+grep -q 'const Auth = ' "$BRON" || stop "$BRON mist het inloggen (Auth). Gebruik de nieuwste versie."
+if cmp -s "$BRON" index.html; then groen "Geen wijzigingen: de bron is precies wat er al live staat. Klaar."; exit 0; fi
+stap "4/6  Kopieren"
+cp "$BRON" index.html
+echo "OK, index.html bijgewerkt."
 
 # ---------------------------------------------------------------- commit en push
 stap "5/6  Opslaan en naar GitHub sturen (main en site)"
