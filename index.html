@@ -1805,9 +1805,15 @@ const DC_ASSEMBLY=[
   ['Coetzenburg "B" Field',[-163,-44],'Behind (west of) the main stand. Position estimated from the evacuation plan.'],
   ['Cricket Field',[118,4],'The practice/cricket field east of the open terraces, through the exit gates at the turnstiles.'],
   ['Jannie Marais House',[-30,160],'North of the stadium. Position estimated from the evacuation plan.'] ].map(([n,[e,nn],d])=>({t:'ap',ll:[DC_C[0]+nn/111320,DC_C[1]+e/DC_K],n:'Assembly point: '+n,d}));
+// DHL: alleen wat op de officiële plattegronden staat (EO pack 2024): EHBO-ruimtes op Level 02 en de toegangen tot het veld (kom-coördinaten, x = oost, z = zuid)
+const DHL_SAFETY=[['aid',0,-116.4,'Medical office, Level 02 north core (next to lift and stairs). From the official Level 02 floor plan.'],['aid',0,116.4,'Medical office, Level 02 south core (next to lift and stairs). From the official Level 02 floor plan.'],['aid',97.5,-2.4,'Medical room, Level 02 east (beside the fan shop). From the official Level 02 floor plan.'],
+  ['acc',-41.7,-65,'Gate 05: truck access to the field (north-west corner). Official bowl map and floor plans.'],['acc',41.7,-65,'Gate 12: truck access to the field (north-east corner). Official bowl map and floor plans.'],['acc',41.7,65,'Gate 21: truck access to the field (south-east corner). Official bowl map and floor plans.'],['acc',-41.7,65,'Gate 28: truck access to the field (south-west corner). Official bowl map and floor plans.'],
+  ['acc',-50,0,'Athlete access (players\' tunnel) on the west side. Official Level 00 and 02 floor plans.']].map(([t,x,z,n])=>({t,x,z,n}));
+function dhlLL(x,z){ const V=STADIUMS.dhl, t=-(V.rot||0)*Math.PI/180, c=V.center, kk=111320*Math.cos(c[0]*Math.PI/180), X=x*Math.cos(t)+z*Math.sin(t), Z=-x*Math.sin(t)+z*Math.cos(t); return [c[0]-Z/111320, c[1]+X/kk]; }
 const safetyLayer=L.layerGroup();
-function drawSafety(){ safetyLayer.clearLayers(); if(curVenue().id!=='danie') return;
+function drawSafety(){ safetyLayer.clearLayers(); const vid=curVenue().id; if(vid!=='danie'&&vid!=='dhl') return;
   const ic=(t)=>{ const T=SAFETY_TYPES[t], big=t==='ap'||t==='exit'; return L.divIcon({className:'',iconSize:[0,0],html:`<div class="sfIcon ${big?'big':''}" style="background:${T.color}">${T.g}</div>`}); };
+  if(vid==='dhl'){ for(const s of DHL_SAFETY) L.marker(dhlLL(s.x,s.z),{icon:ic(s.t),pane:'safety'}).bindTooltip(`<b>${SAFETY_TYPES[s.t].label}</b><br>${esc(s.n)}`,{direction:'top'}).addTo(safetyLayer); if(visible.safety!==false && !map.hasLayer(safetyLayer)) safetyLayer.addTo(map); return; }
   for(const s of DC_SAFETY){ L.marker(dcLL(s.x,s.z),{icon:ic(s.t),pane:'safety'}).bindTooltip(`<b>${SAFETY_TYPES[s.t].label}</b><br>${esc(s.n)}`,{direction:'top'}).addTo(safetyLayer); }
   for(const a of DC_ASSEMBLY){ L.marker(a.ll,{icon:ic('ap'),pane:'safety'}).bindTooltip(`<b>${esc(a.n)}</b><br>${esc(a.d)}`,{direction:'top'}).addTo(safetyLayer); }
   if(visible.safety!==false && !map.hasLayer(safetyLayer)) safetyLayer.addTo(map);
@@ -2114,6 +2120,7 @@ function renderLayers(){
   }
   h+=`<label class="layer"><input type="checkbox" data-k="zones" ${visible.zones?'checked':''}><span class="zoneswatch"></span>Zones<span class="n">${state.zones.length}</span></label>`;
   if(curVenue().id==='danie' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#d32f2f">H</span>Fire safety, first aid &amp; exits<span class="n">${DC_SAFETY.length+DC_ASSEMBLY.length}</span></label>`;
+  if(curVenue().id==='dhl' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#1e8a4c">+</span>First aid &amp; field access (floor plans)<span class="n">${DHL_SAFETY.length}</span></label>`;
   $('#layers').innerHTML=h;
   $('#layers').querySelectorAll('input').forEach(i=>i.onchange=()=>{ visible[i.dataset.k]=i.checked; if(i.dataset.k==='outline') drawPitch(); if(i.dataset.k==='r_walking') flowRebuild(); applyVisibility(); refresh3D(); });
 }
@@ -5051,31 +5058,39 @@ function buildDHL(group){
       const pa=P(G.LB(a)-0.15,a,DHL_H+1.05), pb=P(G.LB(b)-0.15,b,DHL_H+1.05); vBeam(group,pa,pb,0.07,0.07,rail); if(k%3===0) vBox(group,pa[0],DHL_H+0.52,pa[2],0.06,1.05,0.06,rail); } }
   // --- tweede ring (Level 03–06) ---
   const r2=i=>ph=>G.F2(ph)+(i+0.5)*G.D2, VH=G.VW/2;
-  const vomRow=i=>i*G.D2>=G.VR0&&(i+1)*G.D2<=G.VR1+0.01;
+  const vI0=Math.ceil(G.VR0/G.D2-1e-6), vI1=Math.floor((G.VR1+0.01)/G.D2), vomRow=i=>i>=vI0&&i<vI0+4; // open voorstuk van 4 rijen; de rijen erachter lopen over de trap door
   const midAng=[]; { const end=[...G.VOM].sort((a,b)=>a-b); for(let k=0;k<end.length;k++){ const a=end[k], b=end[(k+1)%end.length]+(k+1===end.length?G.T:0); if(b-a<20*DEG) midAng.push((a+b)/2); }
     for(const s of [0,Math.PI]) for(const sg of [-1,1]){ const e=s+sg*38*DEG; midAng.push(e); } }
   const cuts2=i=>{ const R=r2(i), out=[], ai=(ph,w,t='a')=>{ const h=w/2/R(ph); out.push([ph-h,ph+h,t]); };
     for(const z of [10.1,29.2]) for(const s of [-1,1]) for(const e of [true,false]){ const ph=zPh(s*z,R,e); if(G.isSide(ph)) ai(ph,1.2); }
-    for(const v of G.VOM){ if(vomRow(i)) ai(v,G.VW,'v'); else ai(v,1.2); } for(const m of midAng) ai(m,1.2); return out; };
-  const vI0=Math.ceil(G.VR0/G.D2-1e-6), vI1=Math.floor((G.VR1+0.01)/G.D2);
+    for(const v of G.VOM){ if(vomRow(i)) ai(v,G.VW,'v'); if(i<vI0) ai(v,1.2); else for(const sd of [-1,1]) ai(v+sd*(VH+0.75)/R(v),1.2); } /* gangpad naar het vomitorium, ernaast langs de wangen */ for(const m of midAng) ai(m,1.2); return out; };
   dhlTier(group,{F:G.F2,d:G.D2,N:G.N2,maxN:40,y0:G.Y2,rs:G.RS2,cuts:cuts2,soffit:0.6,back:1.1,K:720,soffitGap:ph=>G.VOM.some(v=>aD(ph,v)*G.F2(ph)*1.12<G.VW/2+0.2)?[vI0,vI1]:null});
   // voorkant tweede ring: LED-lint met gele DHL-banden (foto's 2021+)
   { const tx=canvasTex(512,48,g=>{ g.fillStyle='#0c0d0f'; g.fillRect(0,0,512,48); g.fillStyle='#ffcc00'; g.fillRect(0,0,256,48); g.fillStyle='#d40511'; g.font='italic bold 38px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',128,26); g.fillStyle='#ffcc00'; g.font='bold 22px Arial,Helvetica,sans-serif'; g.fillText('DHL STADIUM',384,25); });
     tx.wrapS=THREE.RepeatWrapping; dhlBand(group,ph=>G.F2(ph)-0.02,ph=>G.F2(ph)-0.02,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.35,roughness:.5,side:dbl}),{K:512,rep:48}); }
-  // trappenhuizen in de tweede ring (kopse kanten): open trapgat met borstwering, twee steektrappen vanaf de omloop op Level 02
-  { const stepM=new THREE.MeshStandardMaterial({color:0xc9c5bd,roughness:.9}), wallM=new THREE.MeshStandardMaterial({color:0xdedad3,roughness:.85});
-    const i0=Math.ceil(G.VR0/G.D2-1e-6), i1=Math.floor((G.VR1+0.01)/G.D2)-1;
-    for(const v of G.VOM){ const F=G.F2(v), rs=G.RS2(v), r0=F+i0*G.D2, r1=F+(i1+1)*G.D2, yT=r=>G.Y2+((r-F)/G.D2)*rs, ySof=r=>G.Y2-0.6+((r-F)/G.D2)*rs, c=Math.cos(v), s=Math.sin(v), tx=-s, tz=c;
+  // trappenhuizen in de tweede ring (kopse kanten): trap vanaf de omloop op Level 02 naar een vomitorium halverwege de ring.
+  // 360-foto blok 226 (2010): open voorstuk met schuine wangen en borstwering, daarachter een latei met een rond donkergrijs nummerbord; rijen lopen over de trap door
+  const MIDA=[[925,197],[1002,249],[1043,310],[1065,370],[1072,450],[1072,519],[1065,584],[1041,659],[1000,718],[931,763],[852,776],[770,776],[692,776],[606,776],[527,776],[446,776],[362,761],[298,721],[252,658],[231,593],[229,523],[230,453],[232,377],[251,313],[298,246],[370,203]].map(p=>{ const q=BM(...p); return Math.atan2(q[1],q[0]); }); // blokken 204–229 (stadionkaart)
+  { const stepM=new THREE.MeshStandardMaterial({color:0xc9c5bd,roughness:.9}), wallM=new THREE.MeshStandardMaterial({color:0xdedad3,roughness:.85}), discs=[];
+    const i0=Math.ceil(G.VR0/G.D2-1e-6), i1=Math.floor((G.VR1+0.01)/G.D2)-1, iC=i0+4;
+    for(const v of G.VOM){ const F=G.F2(v), rs=G.RS2(v), r0=F+i0*G.D2, rc=F+iC*G.D2, r1=F+(i1+1)*G.D2, yT=r=>G.Y2+((r-F)/G.D2)*rs, ySof=r=>G.Y2-0.6+((r-F)/G.D2)*rs, c=Math.cos(v), s=Math.sin(v), tx=-s, tz=c;
       const at=(r,o,y)=>[r*c+tx*o,y,r*s+tz*o];
-      for(const sd of [-1,1]){ const pos=[], o=sd*VH; // zijwanden van het trapgat met borstwering 1,0 m
-        for(let k=0;k<8;k++){ const ra=r0+(r1-r0)*k/8, rb=r0+(r1-r0)*(k+1)/8; pos.push(...at(ra,o,ySof(ra)),...at(ra,o,yT(ra)+rs+1.0),...at(rb,o,ySof(rb)), ...at(ra,o,yT(ra)+rs+1.0),...at(rb,o,yT(rb)+rs+1.0),...at(rb,o,ySof(rb))); }
-        vMesh(group,vGeo(pos),wallM); }
-      { const pos=[]; for(const [r,top] of [[r0,yT(r0)],[r1,yT(r1)+1.0]]) pos.push(...at(r,-VH,ySof(r)),...at(r,-VH,top),...at(r,VH,ySof(r)), ...at(r,-VH,top),...at(r,VH,top),...at(r,VH,ySof(r))); vMesh(group,vGeo(pos),wallM); }
-      const LBv=G.LB(v), rS=Math.max(r0+0.2,LBv+1.4), yE=yT(r0), yL=(DHL_H+yE)/2, rL=Math.max(r1+1.0,rS+6.6), run=rL-rS, n=Math.round((yL-DHL_H)/0.17), hs=(yL-DHL_H)/n, ts=run/n, ts2=(rL-r0)/n;
+      const wall=(ra0,rb0,top)=>{ for(const sd of [-1,1]){ const pos=[], o=sd*VH; for(let k=0;k<6;k++){ const ra=ra0+(rb0-ra0)*k/6, rb=ra0+(rb0-ra0)*(k+1)/6; pos.push(...at(ra,o,ySof(ra)),...at(ra,o,top(ra)),...at(rb,o,ySof(rb)), ...at(ra,o,top(ra)),...at(rb,o,top(rb)),...at(rb,o,ySof(rb))); } vMesh(group,vGeo(pos),wallM); } };
+      wall(r0,rc,r=>yT(r)+rs+1.0); wall(rc,r1,r=>yT(r)); // open voorstuk met borstwering, overdekt deel tot onder de rijen
+      const LBv=G.LB(v), rS=Math.max(r0+0.2,LBv+1.4), yE=yT(r0), yL=(DHL_H+yE)/2, rL=Math.max(r1+1.0,rS+6.6), run=rL-rS, n=Math.round((yL-DHL_H)/0.17), hs=(yL-DHL_H)/n, ts=run/n, ts2=(rL-r0)/n, yB=r=>yE-(r-r0)*(yE-yL)/(rL-r0), yLint=yB(rc)+2.4;
+      { const pos=[], quad=(r,ya,yb)=>pos.push(...at(r,-VH,ya),...at(r,-VH,yb),...at(r,VH,ya), ...at(r,-VH,yb),...at(r,VH,yb),...at(r,VH,ya)); quad(r0,ySof(r0),yT(r0)); quad(rc,yLint,G.Y2+iC*rs); quad(r1,ySof(r1),yT(r1)); vMesh(group,vGeo(pos),wallM); } // voorwand, latei, achterrand
+      { let bi=0,bd=9; MIDA.forEach((a,k)=>{ const d=aD(a,v); if(d<bd){ bd=d; bi=k; } }); discs.push({nr:String(204+bi),p:at(rc-0.03,0,(yLint+G.Y2+(iC+1)*rs)/2),v}); }
       for(const [o,up] of [[-VH/2,1],[VH/2,-1]]){ for(let k=0;k<n;k++){ const y0=up>0?DHL_H:yL, ytop=y0+(k+1)*hs, r=up>0?(rS+ts*(k+0.5)):(rL-ts2*(k+0.5)), yb=r>LBv+0.1?DHL_H:ytop-0.6; // boven de achterste rijen van de onderring: alleen een trapplaat
           const b=vBox(group,...at(r,o,(yb+ytop)/2),VH-0.1,ytop-yb,(up>0?ts:ts2)+0.01,stepM); b.rotation.y=ry(v); } }
       const lb=vBox(group,...at(rL+0.9,0,yL-0.15),G.VW,0.3,1.8,stepM); lb.rotation.y=ry(v); // bordes onder de ring
-      for(const sd of [-1,1]){ const cb=vBox(group,...at(rL+0.9,sd*(VH-0.15),(DHL_H+yL)/2),0.3,yL-DHL_H,1.8,wallM); cb.rotation.y=ry(v); } } }
+      for(const sd of [-1,1]){ const cb=vBox(group,...at(rL+0.9,sd*(VH-0.15),(DHL_H+yL)/2),0.3,yL-DHL_H,1.8,wallM); cb.rotation.y=ry(v); } }
+    // ronde nummerborden op de lateien (nummer = blok op de stadionkaart waar het vomitorium in ligt)
+    const C=8, cw=64, cv=document.createElement('canvas'); cv.width=C*cw; cv.height=Math.ceil(discs.length/C)*cw; const g=cv.getContext('2d'), pos=[], uv=[], idx=[];
+    discs.forEach((d,k)=>{ const cx=(k%C)*cw, cy=Math.floor(k/C)*cw; g.fillStyle='#3a3d41'; g.beginPath(); g.arc(cx+32,cy+32,30,0,7); g.fill(); g.strokeStyle='#d8d8d8'; g.lineWidth=2; g.stroke(); g.fillStyle='#fff'; g.font='bold 24px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(d.nr,cx+32,cy+33);
+      const rx=-Math.sin(d.v), rz=Math.cos(d.v), R=0.45, vv=pos.length/3; for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]) pos.push(d.p[0]+rx*sx*R,d.p[1]+sy*R,d.p[2]+rz*sx*R);
+      const u0=cx/cv.width,u1=(cx+cw)/cv.width,v0=1-(cy+cw)/cv.height,v1=1-cy/cv.height; uv.push(u0,v0,u1,v0,u1,v1,u0,v1); idx.push(vv,vv+1,vv+2,vv,vv+2,vv+3); });
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.6,side:dbl}))); }
   // --- suites op de lange zijden (Level 05–08, plattegronden): per laag een balkon met 3–5 rijen stoelen, glazen pui en vloerplaat ---
   const off=R=>ph=>G.F2(ph)+(R-67.6), FTp=ph=>G.seR(132,146,2.2,ph), HRp=ph=>44+3*Math.cos(2*ph), MR=(ph,y)=>y<=DHL_H+4?G.G(ph):G.MB(ph)+(FTp(ph)-G.MB(ph))*(y-DHL_H-4)/(HRp(ph)-DHL_H-4);
   const glassM=new THREE.MeshStandardMaterial({color:0x2b3a46,roughness:.08,metalness:.6,emissive:0x0b141c,side:dbl}), slabM=new THREE.MeshStandardMaterial({color:0xecebe7,roughness:.6,side:dbl});
@@ -5103,7 +5118,7 @@ function buildDHL(group){
   // blokbordjes: geel DHL-bord met bloknummer en een streep in de kleur van het vak op de stadionkaart (blauw W, groen N, rood O, geel Z)
   { const Z={B:'#3f7fc0',G:'#3f9a4a',R:'#a8262b',Y:'#f2c21c'}, items=[], ang=p=>Math.atan2(p[1],p[0]);
     const LOW=[[645,252],[705,258],[767,258],[843,258],[914,281],[965,282],[965,332],[992,384],[998,450],[998,519],[989,584],[955,634],[968,689],[909,677],[850,703],[768,703],[692,703],[606,703],[527,703],[446,703],[387,679],[330,688],[327,634],[304,584],[300,519],[301,452],[300,387],[323,329],[321,282],[380,280],[450,258],[528,258],[592,258]].map(p=>ang(BM(...p)));
-    const MID=[[925,197],[1002,249],[1043,310],[1065,370],[1072,450],[1072,519],[1065,584],[1041,659],[1000,718],[931,763],[852,776],[770,776],[692,776],[606,776],[527,776],[446,776],[362,761],[298,721],[252,658],[231,593],[229,523],[230,453],[232,377],[251,313],[298,246],[370,203]].map(p=>ang(BM(...p)));
+    const MID=MIDA;
     const UP=[[933,148],[1008,182],[1063,232],[1102,293],[1124,368],[1125,450],[1125,519],[1125,600],[1102,675],[1068,735],[1010,784],[935,817],[366,817],[284,784],[228,737],[196,676],[175,601],[171,527],[171,454],[176,368],[191,296],[228,240],[291,181],[360,150]].map(p=>ang(BM(...p)));
     LOW.forEach((ph,i)=>{ const z='BBBBBGGGGGGGRRRRRRRRRRYYYYYYYBBBB'[i]; items.push({nr:String(100+i),z,r:G.LB(ph)-0.24,ph,y:DHL_H+0.55,w:1.5,h:0.62}); }); // aan de reling boven de onderring
     MID.forEach((ph,i)=>{ const z='BGGGGGGGRRRRRRRRRRYYYYYYYB'[i]; items.push({nr:String(204+i),z,r:G.F2(ph)-0.08,ph,y:G.Y2-0.62,w:1.7,h:0.9}); }); // op het LED-lint van de tweede ring
