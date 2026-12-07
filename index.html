@@ -963,6 +963,7 @@ table.zt tr.z:hover td{background:#faf3ea}
 .fx:hover .edt{display:block}
 .chdt{margin-top:10px;border:1px solid rgba(74,8,32,.45);background:rgba(255,255,255,.25);color:var(--maroon-d);border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
 .chdt:hover{background:rgba(255,255,255,.45)}
+.moved.pp{background:#b3261e;color:#fff}
 .moved{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--gold);color:var(--maroon-d);font-size:10.5px;font-weight:700;letter-spacing:.03em;vertical-align:middle}
 #fxEdit{position:fixed;inset:0;background:rgba(30,8,16,.5);z-index:2000;display:none;place-items:center}
 #fxEdit.show{display:grid}
@@ -973,6 +974,7 @@ table.zt tr.z:hover td{background:#faf3ea}
 #fxEdit .g{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
 #fxEdit label{font-size:11.5px;color:var(--muted);display:block;margin:6px 0 2px}
 #fxEdit input{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:7px;font:inherit}
+#fxEdit .ppchk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);margin:10px 0 0}#fxEdit .ppchk input{width:auto}
 #fxEdit .hint{font-size:12px;color:var(--muted);margin:10px 0 4px;line-height:1.45}
 #fxEdit .foot{padding:8px 16px 14px;display:flex;gap:8px;justify-content:flex-end}
 .addfx{margin-top:12px;display:none;background:#fff;color:var(--ink);border-radius:12px;padding:14px}
@@ -1354,6 +1356,7 @@ body.mob .hbtn{width:36px}
   <div class="bd">
     <p class="who" id="fxeWho"></p><p class="was" id="fxeWas"></p>
     <div class="g"><div><label>New date</label><input id="fxeDate" type="date"></div><div><label>Kick-off</label><input id="fxeTime" type="time"></div></div>
+    <label class="ppchk"><input type="checkbox" id="fxePP"> Postponed, new date not known yet</label>
     <p class="hint">Everyone sees the new date and time straight away. The security set-up, steward links and account access stay linked to this match.</p>
   </div>
   <div class="foot"><button class="btn" id="fxeCancel">Cancel</button><button class="btn pri" id="fxeSave">Save</button></div>
@@ -1443,7 +1446,6 @@ function sampleData(){
 
 /* ============ STATE ============ */
 const FIXTURES = [
- ['2026-12-08','19:30','Orlando Pirates',0],
  ['2026-12-15','19:30','Milford FC',1],
  ['2026-12-18','19:30','Mamelodi Sundowns',1,null,'dhl'],
  ['2027-01-10','15:30','Siwelele',0],
@@ -1464,7 +1466,7 @@ const FIXTURES = [
  ['2027-05-22','16:00','Milford FC',0],
 ];
 const PAST = [
- ['2026-08-01','',  'AmaZulu',1,'Betway Premiership · played in Durban','danie','0-1'],
+ ['2026-08-01','',  'AmaZulu',1,'Betway Premiership · played at Sugar Ray Xulu Stadium, Durban','danie','0-1'],
  ['2026-08-11','',  'Polokwane City',0,null,null,'3-3'],
  ['2026-08-14','',  'Marumo Gallants',1,null,'danie','3-1'],
  ['2026-08-26','',  'Golden Arrows',0,null,null,'1-0'],
@@ -1472,13 +1474,15 @@ const PAST = [
  ['2026-09-11','',  'Sekhukhune United',1,null,'danie','1-1'],
  ['2026-09-19','',  'Kruger United',0,null,null,'0-1'],
  ['2026-10-13','',  'Kaizer Chiefs',0,null,null,'1-1'],
- ['2026-10-28','',  'Durban City',0,'Cup',null,'0-2'],
+ ['2026-10-28','',  'Durban City',0,'Carling Knockout · round of 16',null,'0-2'],
  ['2026-10-31','',  'Chippa United',1,null,'danie','0-2'],
- ['2026-11-08','',  'AmaZulu',1,'Cup','danie','2-1'],
+ ['2026-11-04','19:30','Richards Bay',0,null,null,null,1], // uitgesteld, nieuwe datum nog niet bekend
+ ['2026-11-08','',  'AmaZulu',1,'Carling Knockout · quarter-final','danie','2-1'],
  ['2026-11-21','15:30','Orlando Pirates',1,'Carling Knockout · semi-final','danie','0-2'],
  ['2026-11-27','19:30','TS Galaxy',1,null,'danie','1-0'],
+ ['2026-12-08','19:30','Orlando Pirates',0,null,null,null,1], // uitgesteld (PSL/SFC 3 dec): Pirates in Carling-finale, nieuwe datum nog niet bekend
 ];
-const mkMatch = ([date,time,opp,home,comp,venue,score])=>({id:'m'+date.replace(/-/g,'')+(home?'h':'a'), date, time, opp, home:!!home, comp:comp||'Betway Premiership', venue:venue||'danie', ...(score?{score}:{})});
+const mkMatch = ([date,time,opp,home,comp,venue,score,pp])=>({id:'m'+date.replace(/-/g,'')+(home?'h':'a'), date, time, opp, home:!!home, comp:comp||'Betway Premiership', venue:venue||'danie', ...(score?{score}:{}), ...(pp?{postponed:true}:{})});
 let db;
 try { db = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){}
 if(!db || !db.plans){
@@ -2210,7 +2214,7 @@ const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let fxPeriod='next', fxHomeOnly=true;
 function result(m){ if(!m.score) return null; const [a,b]=m.score.split('-').map(Number); const s=m.home?a:b, o=m.home?b:a; return {s,o,r:s>o?'W':s<o?'L':'D'}; }
-function nextHome(){ const now=Date.now()-2*3600e3; return db.matches.filter(m=>m.home && kickoff(m).getTime()>now).sort((a,b)=>kickoff(a)-kickoff(b))[0]; }
+function nextHome(){ const now=Date.now()-2*3600e3; return db.matches.filter(m=>m.home && !m.postponed && kickoff(m).getTime()>now).sort((a,b)=>kickoff(a)-kickoff(b))[0]; }
 function renderMenu(){
   const nh=nextHome();
   if(nh){
@@ -2227,16 +2231,17 @@ function renderMenu(){
   } else { $('#nextCard').innerHTML='<div class="mlabel">Next home match</div><p>No more home matches in the schedule.</p>'; $('#nextCard').onclick=null; }
 
   const now=Date.now()-2*3600e3;
-  let list=db.matches.filter(m=>(!fxHomeOnly||m.home) && (fxPeriod==='next' ? kickoff(m).getTime()>=now : kickoff(m).getTime()<now)).sort((a,b)=>kickoff(a)-kickoff(b));
+  let list=db.matches.filter(m=>(!fxHomeOnly||m.home) && !m.postponed && (fxPeriod==='next' ? kickoff(m).getTime()>=now : kickoff(m).getTime()<now)).sort((a,b)=>kickoff(a)-kickoff(b));
   if(fxPeriod==='past') list.reverse();
+  if(fxPeriod==='next') list=list.concat(db.matches.filter(m=>(!fxHomeOnly||m.home) && m.postponed).sort((a,b)=>kickoff(a)-kickoff(b))); // uitgesteld: onderaan, datum nog onbekend
   let h='', lastM='';
   for(const m of list){
-    const d=kickoff(m); const mk=MONTHS[d.getMonth()]+' '+d.getFullYear();
+    const d=kickoff(m); const mk=m.postponed?'Postponed · new date to be confirmed':MONTHS[d.getMonth()]+' '+d.getFullYear();
     if(mk!==lastM){ h+=`<div class="month">${mk}</div>`; lastM=mk; }
-    const n=planCount(db.plans[planKey(m)]); const past=d.getTime()<now;
+    const n=planCount(db.plans[planKey(m)]); const past=!m.postponed && d.getTime()<now;
     h+=`<div class="fx ${m.home?'':'away'} ${past?'past':''}" data-id="${m.id}">
-      <div class="dt"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}${m.time?' · '+esc(m.time):''}</span></div>
-      <div><div class="opp">${m.home?'Stellenbosch FC – '+esc(m.opp):esc(m.opp)+' – Stellenbosch FC'}${m.moved&&!past?'<span class="moved" title="Date or kick-off changed">CHANGED</span>':''}</div><div class="meta">${esc(m.comp)}${m.home?' · '+esc(venueOf(m).name)+(m.venue!=='danie'?', '+esc(venueOf(m).city):''):''}</div></div>
+      <div class="dt">${m.postponed?'<b>TBC</b><span>was '+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>':`<b>${d.getDate()}</b><span>${DAYS[d.getDay()]}${m.time?' · '+esc(m.time):''}</span>`}</div>
+      <div><div class="opp">${m.home?'Stellenbosch FC – '+esc(m.opp):esc(m.opp)+' – Stellenbosch FC'}${m.postponed?'<span class="moved pp" title="Postponed; was '+esc(fxLong(m.date,m.time))+'">POSTPONED</span>':m.moved&&!past?'<span class="moved" title="Date or kick-off changed">CHANGED</span>':''}</div><div class="meta">${esc(m.comp)}${m.home?' · '+esc(venueOf(m).name)+(m.venue!=='danie'?', '+esc(venueOf(m).city):''):''}</div></div>
       <div class="st">${(()=>{const r=result(m); return r?`<span class="res ${r.r}">${r.r} ${m.score}</span> `:''})()}<span class="tag ${m.home?'home':'away'}">${m.home?'HOME':'AWAY'}</span>${m.home?`<br><span class="tag ${n?'plan':'noplan'}">${n?n+' items':'no set-up'}</span>`:''}</div>
       <button class="edt" title="Change date / time">✎</button><button class="del" title="Delete match">×</button>
     </div>`;
@@ -2269,7 +2274,8 @@ function editFx(id){
   const m=matchById(id); if(!m) return; fxeId=id;
   $('#fxeWho').textContent=m.home?'Stellenbosch FC – '+m.opp:m.opp+' – Stellenbosch FC';
   $('#fxeWas').textContent='Now: '+fxLong(m.date,m.time)+(m.orig&&(m.orig.date!==m.date||m.orig.time!==m.time)?'  (originally '+fxLong(m.orig.date,m.orig.time)+')':'');
-  $('#fxeDate').value=m.date||''; $('#fxeTime').value=m.time||'';
+  $('#fxeDate').value=m.date||''; $('#fxeTime').value=m.time||''; $('#fxePP').checked=!!m.postponed;
+  if(m.postponed) $('#fxeWas').textContent='Postponed (was '+fxLong(m.date,m.time)+'). Enter the new date and untick Postponed.';
   $('#fxEdit').classList.add('show');
 }
 function fxeClose(){ $('#fxEdit').classList.remove('show'); fxeId=null; }
@@ -2282,7 +2288,11 @@ $('#fxeSave').onclick=()=>{
   const date=$('#fxeDate').value, time=$('#fxeTime').value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('Choose a date'); return; }
   if(!/^\d{2}:\d{2}$/.test(time)){ toast('Choose a kick-off time'); return; }
-  if(date===m.date && time===m.time){ fxeClose(); return; }
+  const pp=$('#fxePP').checked;
+  if(date===m.date && time===m.time && pp===!!m.postponed){ fxeClose(); return; }
+  if(pp){ m.postponed=true; save(); fxeClose(); renderMenu(); toast('Marked as postponed'); return; }
+  const wasPP=!!m.postponed; delete m.postponed;
+  if(wasPP && date===m.date && time===m.time){ save(); fxeClose(); renderMenu(); toast('No longer postponed'); return; }
   const old={date:m.date,time:m.time};
   if(!m.orig) m.orig={date:m.date,time:m.time};
   m.date=date; m.time=time; m.moved=(m.orig.date!==date||m.orig.time!==time); if(!m.moved) delete m.orig;
@@ -2343,7 +2353,7 @@ function renderDropdown(){
   for(const m of list){
     const d=kickoff(m); const mk=MONTHS[d.getMonth()]+' '+d.getFullYear(); const n=planCount(db.plans[planKey(m)]);
     if(mk!==lastM){ h+=`<div class="mm">${mk}</div>`; lastM=mk; }
-    h+=`<div class="mi ${m.id===currentId?'cur':''} ${d.getTime()<now?'past':''}" data-id="${m.id}"><div class="d"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}</span></div><div><div class="o">vs ${esc(m.opp)}</div><div class="s">${m.score?'result '+esc(m.score):'kick-off '+esc(m.time)} · ${esc(venueOf(m).name)}</div></div><span class="n ${n?'ok':''}">${n?n:'empty'}</span></div>`;
+    h+=`<div class="mi ${m.id===currentId?'cur':''} ${d.getTime()<now?'past':''}" data-id="${m.id}"><div class="d"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}</span></div><div><div class="o">vs ${esc(m.opp)}</div><div class="s">${m.postponed?'postponed · date TBC':m.score?'result '+esc(m.score):'kick-off '+esc(m.time)} · ${esc(venueOf(m).name)}</div></div><span class="n ${n?'ok':''}">${n?n:'empty'}</span></div>`;
   }
   const dd=$('#mdd'); dd.innerHTML=h||'<div class="mm">No home matches</div>';
   const r=$('#matchPill').getBoundingClientRect(); dd.style.left=Math.max(8,Math.min(r.left, innerWidth-350))+'px'; dd.style.top=isMob()?(r.bottom+6)+'px':'';
