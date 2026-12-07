@@ -1447,6 +1447,15 @@ const isMob=()=>document.body.classList.contains('mob');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2,9);
+// Security: shared data (from the database, a steward link or an imported file) can never carry HTML or code.
+// < and > become look-alike quotes, ids/types/colours lose quote characters, and dangerous object keys are dropped.
+const SAFE_KEYS=new Set(['id','type','kind','color','venue','ph','match_id']);
+function cleanData(x,k){
+  if(typeof x==='string'){ let v=x.replace(/</g,'\u2039').replace(/>/g,'\u203A'); if(SAFE_KEYS.has(k)) v=v.replace(/["'`\\]/g,''); return v; }
+  if(Array.isArray(x)) return x.map(e=>cleanData(e,k));
+  if(x && typeof x==='object'){ const o={}; for(const key of Object.keys(x)){ if(key==='__proto__'||key==='constructor'||key==='prototype') continue; o[cleanData(key)]=cleanData(x[key],key); } return o; }
+  return x;
+}
 const kLng = lat => 111320*Math.cos(lat*Math.PI/180);
 function toLL(e,n,c){ c=c||state.config.center; return [c[0]+n/111320, c[1]+e/kLng(c[0])]; }
 function toEN(ll,c){ c=c||state.config.center; return {e:(ll[1]-c[1])*kLng(c[0]), n:(ll[0]-c[0])*111320}; }
@@ -1502,7 +1511,7 @@ const PAST = [
 ];
 const mkMatch = ([date,time,opp,home,comp,venue,score,pp])=>({id:'m'+date.replace(/-/g,'')+(home?'h':'a'), date, time, opp, home:!!home, comp:comp||'Betway Premiership', venue:venue||'danie', ...(score?{score}:{}), ...(pp?{postponed:true}:{})});
 let db;
-try { db = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){}
+try { db = cleanData(JSON.parse(localStorage.getItem(STORE_KEY))); } catch(e){}
 if(!db || !db.plans){
   if(SFC_MODE==='steward') db={matches:[],plans:{}}; else db = { matches: FIXTURES.map(([date,time,opp,home,comp,venue])=>({id:'m'+date.replace(/-/g,'')+(home?'h':'a'), date, time, opp, home:!!home, comp:comp||'Betway Premiership', venue:venue||'danie'})), plans:{} };
   try{ const old=JSON.parse(localStorage.getItem('sfc-security-dashboard-v2')); if(old && old.items && (old.items.length||old.routes.length||old.zones.length)) db.plans.base=old; }catch(e){}
@@ -1811,7 +1820,7 @@ function renderMap(){
   for(const z of state.zones){
     const zon=phaseOn('zone',z); if(!zon && offOk(z)) continue;
     const p=L.polygon(z.pts,{color:'#6e0c2c',weight:2,opacity:zon?1:.3,fillColor:'#6e0c2c',fillOpacity:selected?.id===z.id?.3:zon?.13:.04});
-    p.bindTooltip(z.name||'Zone (empty)',{className:'lbl',sticky:true});
+    p.bindTooltip(esc(z.name||'Zone (empty)'),{className:'lbl',sticky:true});
     p.on('click',e=>{ if(drawing||(editMode&&tool)) return; L.DomEvent.stop(e); select('zone',z.id); });
     p.addTo(groups.zones);
   }
@@ -1819,7 +1828,7 @@ function renderMap(){
     const t=ROUTE_TYPES[r.type]; const isSel=selected?.id===r.id; const ron=phaseOn('route',r)||isSel; if(!ron && offOk(r)) continue;
     L.polyline(r.pts,{color:'#fff',weight:t.w+4,opacity:ron?.85:.25,interactive:false}).addTo(groups['r_'+r.type]);
     const pl=L.polyline(r.pts,{color:t.color,weight:isSel?t.w+3:t.w,dashArray:t.dash,lineCap:'round',opacity:ron?1:.28});
-    pl.bindTooltip((r.name||t.label+(t.barrier?'':' (empty)'))+(t.barrier?` · ${hekCount(r.pts)} barriers`:''),{className:'lbl',sticky:true});
+    pl.bindTooltip(esc(r.name||t.label+(t.barrier?'':' (empty)'))+(t.barrier?` · ${hekCount(r.pts)} barriers`:''),{className:'lbl',sticky:true});
     pl.on('click',e=>{ if(drawing||(editMode&&tool)) return; L.DomEvent.stop(e); select('route',r.id); });
     pl.addTo(groups['r_'+r.type]);
     // pijlpunt aan het einde
@@ -1831,7 +1840,7 @@ function renderMap(){
   for(const it of state.items){
     const ion=phaseOn('item',it)||selected?.id===it.id; if(!ion && offOk(it)) continue;
     const m=L.marker(posOf(it),{icon:pinIcon(it.type, selected?.id===it.id), draggable:editMode, riseOnHover:true, opacity:ion?1:.35, zIndexOffset:ion?0:-500});
-    m.bindTooltip(itemTitle(it),{className:'lbl',direction:'top'});
+    m.bindTooltip(esc(itemTitle(it)),{className:'lbl',direction:'top'});
     m.on('click',e=>{ if(drawing) return; select('item',it.id); });
     m.on('dragend',()=>{ const ll=m.getLatLng(); moveItemTo(it,[ll.lat,ll.lng]); });
     m.addTo(groups[it.type]); markers[it.id]=m;
@@ -2222,7 +2231,7 @@ $('#importBtn').onclick=()=>$('#importFile').click();
 $('#importFile').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   if(!confirm('Import “'+f.name+'”?\n\nThis replaces the shared plans for EVERYONE with the contents of this file. Tip: Export a backup first.')){ e.target.value=''; return; }
-  try{ const d=JSON.parse(await f.text());
+  try{ const d=cleanData(JSON.parse(await f.text()));
     if(d.plans && Array.isArray(d.matches)){ db={matches:d.matches, plans:d.plans, venueRot:d.venueRot||{}, model3d:d.model3d||{}}; db.matches.forEach(m=>m.venue=m.venue||'danie'); }
     else if(Array.isArray(d.items)){ db.plans[currentKey()]={config:d.config||{center:[...STADIUM.center],rotation:0}, event:d.event||state.event, items:d.items, routes:d.routes||[], zones:d.zones||[]}; }
     else throw 0;
@@ -2541,7 +2550,7 @@ const Cloud = (()=>{
       for(let i=0;i<need.length;i+=40){ const part=need.slice(i,i+40);
         const q='?select=id,data,version&id=in.('+part.map(id=>'"'+id.replace(/"/g,'')+'"').map(encodeURIComponent).join(',')+')';
         const full=await (await req(q)).json(); const L=docs();
-        for(const row of full){ const id=row.id, B=base[id], loc=L[id];
+        for(const row of full){ row.data=cleanData(row.data); const id=row.id, B=base[id], loc=L[id];
           if(!Auth.canWrite(id) || (B && J(loc)===B.j)){ setDoc(id,row.data); }
           else { const b=B?JSON.parse(B.j):defDoc(id); if(loc===undefined && b===undefined) setDoc(id,row.data); else { const m=merge(b,loc===undefined?null:loc,row.data); setDoc(id,m); } }
           base[id]={v:row.version, j:J(row.data)}; changed.push(id); }
@@ -2584,10 +2593,11 @@ const Cloud = (()=>{
     if(ch.length){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catch(e){} rerender(ch); } }
   function hasPending(){ const L=docs(); return Object.keys(L).some(id=>Auth.canWrite(id)&&(!base[id]||base[id].j!==J(L[id]))) || Object.keys(base).some(id=>Auth.canWrite(id)&&id.startsWith('plan:')&&!(id in L)&&base[id].j!=='null'); }
   // steward-link: alleen lezen, één wedstrijd
-  function stewardApply(d){ const ch=[]; const mj=[d.match]; if(J(db.matches)!==J(mj)){ db.matches=clone(mj); ch.push('matches'); }
+  function stewardApply(d){ d=cleanData(d); const ch=[]; const mj=[d.match]; if(J(db.matches)!==J(mj)){ db.matches=clone(mj); ch.push('matches'); }
     for(const id in d.docs){ const k=id.slice(5); if(J(db.plans[k])!==J(d.docs[id])){ setDoc(id,d.docs[id]); ch.push(id); } }
     if(ch.length){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catch(e){} rerender(ch); } lastOk=Date.now(); show('ok',''); }
   async function stewardSync(){ if(stopped) return; try{ const d=await Auth.stewardFetch(); if(stopped) return;
+      if(d && d.locked){ show('off','link paused for a few minutes after too many wrong passwords'); return; }
       if(d && d.error==='password'){ Auth.stewardWrongPw('The password for this link was changed.'); return; }
       if(!d || !d.match){ Auth.stewardEnded(); return; } stewardApply(d); }
     catch(e){ show('off', navigator.onLine===false?'no internet':String(e.message||e).slice(0,80)); } }
@@ -2688,7 +2698,7 @@ const Auth = (()=>{
       if(!pw){ Gate.stewardPw(); return; }
       const hasCache=db.matches && db.matches.length;
       if(hasCache) enter(); else Gate.msg('Loading the match plan…');
-      try{ const d=await stewardFetch(); if(d && d.error==='password'){ stewardWrongPw('The password is not correct (anymore).'); return; } if(!d||!d.match){ stewardEnded(); return; } if(!hasCache){ await Cloud.stewardApply(d); enter(); } else Cloud.stewardApply(d); }
+      try{ const d=await stewardFetch(); if(d && d.locked){ if(!hasCache) Gate.stewardPw('Too many wrong passwords were tried on this link. Wait 10 minutes and try again.'); return; } if(d && d.error==='password'){ stewardWrongPw('The password is not correct (anymore).'); return; } if(!d||!d.match){ stewardEnded(); return; } if(!hasCache){ await Cloud.stewardApply(d); enter(); } else Cloud.stewardApply(d); }
       catch(e){ if(!hasCache) Gate.msg('No connection. Check your internet and try again.', true); }
       return;
     }
@@ -2747,6 +2757,7 @@ const Gate = (()=>{
       <button class="link" id="gIn">I have an account: sign in</button>`);
     const go=async()=>{ const b=$('#gGo'), m=$('#gMsg'), pw=$('#gPw').value.trim(); m.textContent=''; if(!pw) return; busy(b,true,'Checking…');
       try{ const d=await Auth.stewardFetch(pw);
+        if(d && d.locked){ m.textContent='Too many wrong passwords. Wait 10 minutes and try again.'; busy(b,false,'Open'); return; }
         if(d && d.error==='password'){ m.textContent='This password is not correct'; busy(b,false,'Open'); return; }
         if(!d || !d.match){ Auth.stewardEnded(); return; }
         try{ localStorage.setItem('sfc-steward-pw',pw); }catch(e){} location.reload();
@@ -2879,9 +2890,9 @@ const Acct = (()=>{
     open('Steward links',h);
     const setUntil=()=>{ const m=db.matches.find(x=>x.id===$('#slMatch').value); if(m) $('#slUntil').value=m.date+'T23:59'; };
     if($('#slMatch')){ $('#slMatch').onchange=setUntil; setUntil(); }
-    $('#slPw').value=genPw().slice(0,6).toLowerCase();
+    $('#slPw').value=genPw().slice(0,8).toLowerCase();
     const share=(url,pw,mid)=>{ const m=db.matches.find(x=>x.id===mid); return `SFC security plan${m?' – '+m.opp+' ('+m.date+')':''}\n${url}\nPassword: ${pw}`; };
-    $('#slGo').onclick=async()=>{ const mid=$('#slMatch').value, until=$('#slUntil').value, pw=$('#slPw').value.trim(); if(!mid||!until){ toast('Choose a match and a time'); return; } if(pw.length<4){ toast('Use a password of at least 4 characters'); return; }
+    $('#slGo').onclick=async()=>{ const mid=$('#slMatch').value, until=$('#slUntil').value, pw=$('#slPw').value.trim(); if(!mid||!until){ toast('Choose a match and a time'); return; } if(pw.length<6){ toast('Use a password of at least 6 characters'); return; }
       const t=new Date(until); if(!(t.getTime()>Date.now())){ toast('The time must be in the future'); return; }
       try{ const r=await Auth.rest('sfc_steward_links',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({match_id:mid,label:$('#slLabel').value.trim()||null,pw,expires_at:t.toISOString()})});
         const txt=share(stwUrl(r[0].token),pw,mid); await links(); $('#slNew').classList.add('show'); $('#slUrl').value=txt.replace(/\n/g,'  '); $('#slCopy').onclick=()=>copy(txt); copy(txt); }
@@ -2914,11 +2925,16 @@ menuTick(); setInterval(menuTick,1000);
 // three.js 0.160.0 (pinned). Loaded from jsDelivr; if that CDN is down or blocked, from unpkg instead.
 // No import map, so it also works on older iPhones (iOS 15+).
 const THREE_CDNS=['https://cdn.jsdelivr.net/npm/three@0.160.0/','https://unpkg.com/three@0.160.0/'];
+// Security: the 3D library is only used if it is exactly the known file (sha256), so a hacked CDN cannot inject code.
+const THREE_SHA={three:'PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=', orbit:'WkSp6GoqD7EZM+7Wm8LNM8dqSWhUwa7W7Xdu+ofXsGQ='};
+async function fetchChecked(url,sha){ const r=await fetch(url); if(!r.ok) throw new Error('HTTP '+r.status); const buf=await r.arrayBuffer();
+  const h=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',buf)))); if(h!==sha) throw new Error('3D library does not match the known version: '+url);
+  return new TextDecoder().decode(buf); }
 async function loadThree(){ let last;
   for(const base of THREE_CDNS){ try{
-    const tUrl=base+'build/three.module.min.js'; const T=await import(tUrl);
-    const r=await fetch(base+'examples/jsm/controls/OrbitControls.js'); if(!r.ok) throw new Error('HTTP '+r.status);
-    const src=(await r.text()).replace(/from\s*['"]three['"]/g,"from '"+tUrl+"'");
+    const tSrc=await fetchChecked(base+'build/three.module.min.js',THREE_SHA.three);
+    const tUrl=URL.createObjectURL(new Blob([tSrc],{type:'text/javascript'})); const T=await import(tUrl);
+    const src=(await fetchChecked(base+'examples/jsm/controls/OrbitControls.js',THREE_SHA.orbit)).replace(/from\s*['"]three['"]/g,"from '"+tUrl+"'");
     const O=await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
     return [T,O.OrbitControls];
   }catch(e){ last=e; console.warn('three.js not loaded from '+base,e); } }
