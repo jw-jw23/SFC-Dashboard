@@ -959,6 +959,22 @@ table.zt tr.z:hover td{background:#faf3ea}
 .tag.noplan{background:#f6efe3;color:#9a6b1f;margin-top:4px}
 .fx .del{position:absolute;right:-8px;top:-8px;width:22px;height:22px;border-radius:50%;border:0;background:#b3261e;color:#fff;font-size:13px;line-height:1;display:none}
 .fx:hover .del{display:block}
+.fx .edt{position:absolute;right:20px;top:-8px;width:22px;height:22px;border-radius:50%;border:0;background:var(--gold);color:var(--maroon-d);font-size:12px;line-height:1;display:none;cursor:pointer}
+.fx:hover .edt{display:block}
+.chdt{margin-top:10px;border:1px solid rgba(74,8,32,.45);background:rgba(255,255,255,.25);color:var(--maroon-d);border-radius:7px;padding:5px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.chdt:hover{background:rgba(255,255,255,.45)}
+.moved{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--gold);color:var(--maroon-d);font-size:10.5px;font-weight:700;letter-spacing:.03em;vertical-align:middle}
+#fxEdit{position:fixed;inset:0;background:rgba(30,8,16,.5);z-index:2000;display:none;place-items:center}
+#fxEdit.show{display:grid}
+#fxEdit .box{background:#fff;color:var(--ink);border-radius:14px;width:min(420px,92vw);box-shadow:var(--shadow);overflow:hidden}
+#fxEdit .box header{height:auto;padding:12px 16px;font-family:"Barlow Condensed";font-size:20px;letter-spacing:.04em}
+#fxEdit .bd{padding:12px 16px 4px}
+#fxEdit .who{font-weight:700;margin:0 0 2px}#fxEdit .was{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+#fxEdit .g{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+#fxEdit label{font-size:11.5px;color:var(--muted);display:block;margin:6px 0 2px}
+#fxEdit input{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:7px;font:inherit}
+#fxEdit .hint{font-size:12px;color:var(--muted);margin:10px 0 4px;line-height:1.45}
+#fxEdit .foot{padding:8px 16px 14px;display:flex;gap:8px;justify-content:flex-end}
 .addfx{margin-top:12px;display:none;background:#fff;color:var(--ink);border-radius:12px;padding:14px}
 .addfx.show{display:block}
 .addfx .g{display:grid;grid-template-columns:1.6fr 1fr .8fr;gap:8px}
@@ -1051,7 +1067,7 @@ table.zt tr.z:hover td{background:#faf3ea}
 body.ro #venuePill{cursor:default}body.ro #venuePill:hover{background:rgba(255,255,255,.12)}body.ro #venuePill .car{display:none}
 .pwwrap{position:relative;display:block}.pwwrap input{padding-right:40px!important}.pwwrap .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:30px;margin:0!important;padding:0!important;border:0!important;background:none!important;cursor:pointer;color:#6b5a60;display:grid;place-items:center}.pwwrap .eye svg{width:20px;height:20px}
 #gate .pwwrap .eye{color:#6e0c2c;width:34px!important;height:34px;left:auto;right:4px;margin:0!important;padding:0!important}
-body.ro #editBtn,body.ro #resetBtn,body.nomatch #addFxBtn,body.nomatch .fx .del,body.noimport #importBtn{display:none!important}
+body.ro #editBtn,body.ro #resetBtn,body.nomatch #addFxBtn,body.nomatch .fx .del,body.nomatch .fx .edt,body.nomatch .chdt,body.noimport #importBtn{display:none!important}
 #menuUser{cursor:pointer;user-select:none;color:#fff;align-self:center}
 #menuUser:hover{background:rgba(255,255,255,.2)}
 /* ---- telefoon / klein scherm (Jurre 7 dec: "zorg dat het op telefoon helemaal goed werkt") ---- */
@@ -1136,7 +1152,7 @@ body.mob .filters{flex-wrap:wrap}
 body.mob .fx{grid-template-columns:48px 1fr auto;gap:10px;padding:9px 10px}
 body.mob .fx .dt b{font-size:23px}
 body.mob .fx .opp{font-size:14px}
-body.mob .fx .del{display:block;right:-6px;top:-6px}
+body.mob .fx .del{display:block;right:-6px;top:-6px}body.mob .fx .edt{display:block;right:22px;top:-6px;width:26px;height:26px;font-size:14px}body.mob #fxEdit .box{width:94vw}body.mob #fxEdit input{font-size:16px}
 body.mob .addfx .g{grid-template-columns:1fr 1fr!important}
 body.mob .addfx .g>div:first-child{grid-column:1/-1}
 /* modals */
@@ -1333,6 +1349,15 @@ body.mob .hbtn{width:36px}
 </div>
 </div>
 
+<div id="fxEdit"><div class="box">
+  <header>Change date / kick-off</header>
+  <div class="bd">
+    <p class="who" id="fxeWho"></p><p class="was" id="fxeWas"></p>
+    <div class="g"><div><label>New date</label><input id="fxeDate" type="date"></div><div><label>Kick-off</label><input id="fxeTime" type="time"></div></div>
+    <p class="hint">Everyone sees the new date and time straight away. The security set-up, steward links and account access stay linked to this match.</p>
+  </div>
+  <div class="foot"><button class="btn" id="fxeCancel">Cancel</button><button class="btn pri" id="fxeSave">Save</button></div>
+</div></div>
 <div id="modal"><div class="box">
   <header>Export data (JSON)</header>
   <textarea id="modalText" readonly></textarea>
@@ -2195,8 +2220,9 @@ function renderMenu(){
       <div class="nextmeta">${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · kick-off ${esc(nh.time)} · ${esc(venueOf(nh).name)}</div>
       <div class="cd" id="cd"></div>
       <div class="nextmeta">${planCount(p)?'✓ Set-up ready: '+planCount(p)+' items':'No security set-up for this match yet'}</div>
-      <button class="go">Open security map →</button>`;
+      <button class="go">Open security map →</button><br><button class="chdt" id="nextChdt">✎ Change date / time</button>`;
     $('#nextCard').onclick=()=>openPlan(nh.id);
+    $('#nextChdt').onclick=e=>{ e.stopPropagation(); editFx(nh.id); };
     tickCountdown();
   } else { $('#nextCard').innerHTML='<div class="mlabel">Next home match</div><p>No more home matches in the schedule.</p>'; $('#nextCard').onclick=null; }
 
@@ -2210,15 +2236,16 @@ function renderMenu(){
     const n=planCount(db.plans[planKey(m)]); const past=d.getTime()<now;
     h+=`<div class="fx ${m.home?'':'away'} ${past?'past':''}" data-id="${m.id}">
       <div class="dt"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}${m.time?' · '+esc(m.time):''}</span></div>
-      <div><div class="opp">${m.home?'Stellenbosch FC – '+esc(m.opp):esc(m.opp)+' – Stellenbosch FC'}</div><div class="meta">${esc(m.comp)}${m.home?' · '+esc(venueOf(m).name)+(m.venue!=='danie'?', '+esc(venueOf(m).city):''):''}</div></div>
+      <div><div class="opp">${m.home?'Stellenbosch FC – '+esc(m.opp):esc(m.opp)+' – Stellenbosch FC'}${m.moved&&!past?'<span class="moved" title="Date or kick-off changed">CHANGED</span>':''}</div><div class="meta">${esc(m.comp)}${m.home?' · '+esc(venueOf(m).name)+(m.venue!=='danie'?', '+esc(venueOf(m).city):''):''}</div></div>
       <div class="st">${(()=>{const r=result(m); return r?`<span class="res ${r.r}">${r.r} ${m.score}</span> `:''})()}<span class="tag ${m.home?'home':'away'}">${m.home?'HOME':'AWAY'}</span>${m.home?`<br><span class="tag ${n?'plan':'noplan'}">${n?n+' items':'no set-up'}</span>`:''}</div>
-      <button class="del" title="Delete match">×</button>
+      <button class="edt" title="Change date / time">✎</button><button class="del" title="Delete match">×</button>
     </div>`;
   }
   $('#fxList').innerHTML=h||'<p class="hint" style="color:#fff">No matches.</p>';
   $('#fxList').querySelectorAll('.fx').forEach(el=>{
     const m=matchById(el.dataset.id);
-    el.onclick=e=>{ if(e.target.classList.contains('del')) return; if(m.home) openPlan(m.id); };
+    el.onclick=e=>{ if(e.target.classList.contains('del')||e.target.classList.contains('edt')) return; if(m.home) openPlan(m.id); };
+    el.querySelector('.edt').onclick=e=>{ e.stopPropagation(); editFx(m.id); };
     el.querySelector('.del').onclick=e=>{ e.stopPropagation(); const b=e.target;
       if(!b.dataset.armed){ b.dataset.armed=1; b.textContent='?'; b.title='Click again to delete'; setTimeout(()=>{delete b.dataset.armed; b.textContent='×';},2500); return; }
       db.matches=db.matches.filter(x=>x!==m); Object.keys(db.plans).forEach(k=>{ if(k===m.id||k.startsWith(m.id+'@')) delete db.plans[k]; }); save(); renderMenu(); toast('Match deleted'); };
@@ -2233,6 +2260,53 @@ function tickCountdown(){
 document.querySelectorAll('.filters [data-p]').forEach(b=>b.onclick=()=>{ fxPeriod=b.dataset.p; document.querySelectorAll('.filters [data-p]').forEach(x=>x.classList.toggle('on',x===b)); renderMenu(); });
 $('#homeOnly').onclick=()=>{ fxHomeOnly=!fxHomeOnly; $('#homeOnly').classList.toggle('on',fxHomeOnly); renderMenu(); };
 $('#addFxBtn').onclick=()=>$('#addFx').classList.toggle('show');
+/* ---- datum/aftrap van een bestaande wedstrijd wijzigen, alleen admin (Jurre 7 dec) ----
+   Het id van de wedstrijd blijft gelijk, zodat plan, steward-links en account-toegang eraan gekoppeld blijven. */
+let fxeId=null;
+function fxLong(date,time){ if(!date) return ''; const d=new Date(date+'T12:00'); return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()+(time?' · '+time:''); }
+function editFx(id){
+  if(Auth.role()!=='admin'){ toast('Only an admin can change the date or time'); return; }
+  const m=matchById(id); if(!m) return; fxeId=id;
+  $('#fxeWho').textContent=m.home?'Stellenbosch FC – '+m.opp:m.opp+' – Stellenbosch FC';
+  $('#fxeWas').textContent='Now: '+fxLong(m.date,m.time)+(m.orig&&(m.orig.date!==m.date||m.orig.time!==m.time)?'  (originally '+fxLong(m.orig.date,m.orig.time)+')':'');
+  $('#fxeDate').value=m.date||''; $('#fxeTime').value=m.time||'';
+  $('#fxEdit').classList.add('show');
+}
+function fxeClose(){ $('#fxEdit').classList.remove('show'); fxeId=null; }
+$('#fxeCancel').onclick=fxeClose;
+$('#fxEdit').onclick=e=>{ if(e.target.id==='fxEdit') fxeClose(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('#fxEdit').classList.contains('show')) fxeClose(); });
+$('#fxeSave').onclick=()=>{
+  if(Auth.role()!=='admin'){ toast('Only an admin can change the date or time'); return; }
+  const m=matchById(fxeId); if(!m){ fxeClose(); return; }
+  const date=$('#fxeDate').value, time=$('#fxeTime').value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('Choose a date'); return; }
+  if(!/^\d{2}:\d{2}$/.test(time)){ toast('Choose a kick-off time'); return; }
+  if(date===m.date && time===m.time){ fxeClose(); return; }
+  const old={date:m.date,time:m.time};
+  if(!m.orig) m.orig={date:m.date,time:m.time};
+  m.date=date; m.time=time; m.moved=(m.orig.date!==date||m.orig.time!==time); if(!m.moved) delete m.orig;
+  // het plan van deze wedstrijd (ook op een ander stadion) volgt de nieuwe datum/aftrap
+  Object.keys(db.plans).forEach(k=>{ const p=db.plans[k]; if(!p||!(k===m.id||k.startsWith(m.id+'@'))) return; p.event=p.event||{}; p.event.date=date; p.event.time=time; });
+  save(); fxeClose(); renderMenu();
+  if(currentId===m.id){ try{ renderEvent(); renderPhase(); renderStats(); }catch(e){} }
+  toast('Moved to '+fxLong(date,time));
+  fxStewardLinks(m, old);
+};
+// steward-links die vóór de nieuwe wedstrijddag zouden verlopen: geldig maken t/m 23:59 van de nieuwe dag (zelfde link en wachtwoord)
+async function fxStewardLinks(m, old){
+  const until=new Date(m.date+'T23:59:00+02:00'); let rows;
+  try{ rows=await Auth.rest('sfc_steward_links?select=token,match_id,label,pw,expires_at&match_id=eq.'+encodeURIComponent(m.id)); }catch(e){ return; }
+  const now=Date.now(); let n=0, bad=0;
+  for(const l of rows||[]){ const ex=new Date(l.expires_at).getTime(); if(ex<=now || ex>=until.getTime()) continue;
+    const row={token:l.token,match_id:l.match_id,label:l.label,pw:l.pw,expires_at:until.toISOString()};
+    try{ await Auth.rest('sfc_steward_links?token=eq.'+encodeURIComponent(l.token),{method:'DELETE'});
+      try{ await Auth.rest('sfc_steward_links',{method:'POST',body:JSON.stringify(row)}); n++; }
+      catch(e){ bad++; try{ await Auth.rest('sfc_steward_links',{method:'POST',body:JSON.stringify({...row,expires_at:l.expires_at})}); }catch(e2){} } }
+    catch(e){ bad++; } }
+  if(n) toast(n+' steward link'+(n>1?'s':'')+' now valid until '+fxLong(m.date)+' 23:59');
+  if(bad) toast('Could not extend '+bad+' steward link'+(bad>1?'s':'')+': check Steward links');
+}
 $('#fSave').onclick=()=>{
   const opp=$('#fOpp').value.trim(), date=$('#fDate').value;
   if(!opp||!date){ toast('Enter opponent and date'); return; }
@@ -2365,7 +2439,7 @@ const Cloud = (()=>{
       if(db.plans[k]) applyIn(db.plans[k],data); else db.plans[k]=clone(data); }
   }
   // gebruiker is bezig (typen, tekenen, slepen): online wijzigingen even laten wachten
-  function userBusy(){ const a=document.activeElement; return !!(drawing || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#drawer,.sec,#addFx,#modal')) || document.querySelector('.leaflet-dragging')); }
+  function userBusy(){ const a=document.activeElement; return !!(drawing || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#drawer,.sec,#addFx,#modal,#fxEdit')) || document.querySelector('.leaflet-dragging')); }
   function rerender(ids){
     const curK='plan:'+currentKey();
     if(ids.includes('plan:'+currentKey()) && !db.plans[currentKey()]){ showMenu(); toast('This plan was removed by someone else'); return; }
