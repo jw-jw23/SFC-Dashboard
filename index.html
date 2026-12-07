@@ -1833,7 +1833,7 @@ function renderMap(){
     const m=L.marker(posOf(it),{icon:pinIcon(it.type, selected?.id===it.id), draggable:editMode, riseOnHover:true, opacity:ion?1:.35, zIndexOffset:ion?0:-500});
     m.bindTooltip(itemTitle(it),{className:'lbl',direction:'top'});
     m.on('click',e=>{ if(drawing) return; select('item',it.id); });
-    m.on('dragend',()=>{ const ll=m.getLatLng(), v=[ll.lat,ll.lng]; if(momentOn){ it.pos=it.pos||{}; it.pos[curPhase]=v; } else it.ll=v; save(); refresh3D(); if(selected?.id===it.id) openDrawer(); });
+    m.on('dragend',()=>{ const ll=m.getLatLng(); moveItemTo(it,[ll.lat,ll.lng]); });
     m.addTo(groups[it.type]); markers[it.id]=m;
   }
   drawPitch();
@@ -2127,8 +2127,20 @@ function openDrawer(){
     const b3=$('#d3d'); if(b3) b3.onclick=()=>{ const id=selected.id; setView('3d'); setTimeout(()=>window.Stadium3D&&window.Stadium3D.focus(id),60); };
   }
 }
+/* post verplaatsen: met Match moment aan alleen de plek voor dit moment (andere momenten houden hun plek);
+   kwam de post uit een ander moment, dan hoort hij na het slepen ook bij dit moment */
+function moveItemTo(it,v){
+  if(momentOn){ const k=curPhase, ph=phasesOf('item',it);
+    if(!ph.includes(k)){ (it.pos=it.pos||{}); for(const q of ph) if(!it.pos[q]) it.pos[q]=it.ll.slice(); const n=PHASE_KEYS.filter(x=>ph.includes(x)||x===k); if(n.length===3) delete it.phases; else it.phases=n;
+      it.pos[k]=v; toast(`Now also used ${PHASES[k].label.toLowerCase()} the match, at this spot. ${ph.map(q=>PHASES[q].label).join(' and ')} unchanged.`); }
+    else { it.pos=it.pos||{}; it.pos[k]=v; }
+  } else it.ll=v;
+  save(); renderMap(); renderList(); renderPhase(); refresh3D(); if(selected?.id===it.id) openDrawer(); }
+window.__SFC_MOVE3D=(id,ll)=>{ const it=state.items.find(i=>i.id===id); if(it) moveItemTo(it,ll); };
+window.__SFC_DRAG3D=()=>editMode && view==='3d';
 function posBlk(o){
-  if(!momentOn) return `<p class="hint ph-pos">Tip: switch Match moment on and pick Before, During or After to give this post its own spot for that moment.</p>`;
+  if(!momentOn) return '';
+  if(!phasesOf('item',o).includes(curPhase)) return `<p class="hint ph-pos"><b style="color:${PHASES[curPhase].color}">${PHASES[curPhase].label}:</b> not used yet. Drag it to where it stands ${PHASES[curPhase].label.toLowerCase()} the match (or tick ${PHASES[curPhase].label} above). Its other moments keep their own spot.</p>`;
   const own=!!(o.pos&&o.pos[curPhase]), others=PHASE_KEYS.filter(k=>k!==curPhase&&o.pos&&o.pos[k]).map(k=>PHASES[k].label);
   return `<p class="hint ph-pos"><b style="color:${PHASES[curPhase].color}">${PHASES[curPhase].label}:</b> ${own?'own spot for this moment. <a href="#" id="posReset" style="color:var(--maroon)">Back to the standard spot</a>':'standard spot. Drag the marker to give it its own spot for this moment.'}${others.length?' Own spot also set for: '+others.join(', ')+'.':''}</p>`;
 }
@@ -2146,7 +2158,7 @@ function renderLib(){
 function updateToolMsg(){
   const m=$('#toolmsg');
   const v3=view==='3d'; $('#three').style.cursor = v3 && tool ? 'crosshair' : '';
-  if(!tool){ m.innerHTML= v3 ? 'Pick a post above and click in the 3D view to place it. Routes and zones are drawn on the Map.' : 'Markers can now be dragged. Click on anything to fill in its details.'; map.getContainer().style.cursor=''; return; }
+  if(!tool){ m.innerHTML= v3 ? 'Pick a post above and click in the 3D view to place it, or drag a post to move it. Routes and zones are drawn on the Map.' : 'Markers can now be dragged. Click on anything to fill in its details.'; map.getContainer().style.cursor=''; return; }
   map.getContainer().style.cursor='crosshair';
   if(tool.startsWith('item:')) m.innerHTML=`Click ${v3?'in the 3D view':'on the map'} to place a <b>${TYPES[tool.slice(5)].label}</b>.`;
   else m.innerHTML=`Click points on the map. <b>Double-click</b> or press <b>Enter</b> to finish, <b>Esc</b> to stop. <button class="btn" id="finishDraw" style="padding:3px 9px;margin-left:6px">Finish</button>`;
@@ -5350,6 +5362,15 @@ function init(el){
     ray.setFromCamera(mouse,camera); const hit=ray.intersectObjects(pickables)[0]; if(hit&&onPick){ onPick(hit.object.userData.id); return; }
     if(window.__SFC_TOOL3D && window.__SFC_TOOL3D()){ const g=groundHit(ray); if(g) window.__SFC_ADD3D(worldToLL(g)); }
   });
+  // posten slepen in 3D (alleen in Edit)
+  { let dg=null; const hitAt=(e)=>{ const r=renderer.domElement.getBoundingClientRect(); mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); ray.setFromCamera(mouse,camera); };
+    el.addEventListener('pointerdown',e=>{ if(walk||e.target!==renderer.domElement||!(window.__SFC_DRAG3D&&window.__SFC_DRAG3D())) return; hitAt(e); const h=ray.intersectObjects(pickables)[0]; if(!h) return;
+      e.stopPropagation(); e.preventDefault(); dg={id:h.object.userData.id, g:h.object.parent, pid:e.pointerId, x:e.clientX, y:e.clientY, moved:false}; controls.enabled=false; },true);
+    window.addEventListener('pointermove',e=>{ if(!dg||e.pointerId!==dg.pid) return; if(!dg.moved && Math.hypot(e.clientX-dg.x,e.clientY-dg.y)<5) return; dg.moved=true; hitAt(e);
+      const p=groundHit(ray); if(p){ delete dg.g.userData.mv; dg.g.position.set(p.x,p.y,p.z); } });
+    const end=e=>{ if(!dg||e.pointerId!==dg.pid) return; const d=dg; dg=null; controls.enabled=!walk;
+      if(d.moved){ window.__SFC_MOVE3D(d.id, worldToLL(d.g.position)); } else if(onPick) onPick(d.id); };
+    window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end); }
   // walk look
   let drag=null; // per vinger (pointerId), zodat de joystick-vinger niet ook gaat rondkijken
   renderer.domElement.addEventListener('pointerdown',e=>{ if(walk && !drag) drag={id:e.pointerId,x:e.clientX,y:e.clientY}; });
