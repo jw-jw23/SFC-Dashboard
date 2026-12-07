@@ -12,6 +12,13 @@ Gegevens en accounts: Supabase, organisatie "Stellenbosch FC Security", project 
   Handmatig starten: tab **Actions** → *Keep site online* → **Run workflow**.
 - Elke wijziging in de gedeelde versie komt ook in de tabel `sfc_history` (oude versies terug te halen).
 
+## Zonder internet
+- `sw.js` bewaart de pagina en de 3D-bibliotheek op het toestel. Met internet wordt altijd eerst de nieuwste versie geladen;
+  zonder internet (of als het netwerk langer dan 8 seconden nodig heeft) opent de bewaarde kopie, met de laatst gesynchroniseerde plannen.
+- Zonder internet toont de kaart een stratenkaart van de drie stadions; die zit in `index.html` zelf (OpenStreetMap-gegevens van 7 dec 2026).
+- Installeren: op iPhone Safari → Deel → *Zet op beginscherm*; op Android Chrome → menu → *App installeren*.
+- Wie de site nog nooit met internet heeft geopend, kan hem offline niet openen.
+
 ## Het dashboard laadt niet / pill zegt "Offline"
 1. Open https://supabase.com/dashboard → project `sfc-dashboard`. Staat er **Paused**: druk op **Restore** (duurt een paar minuten). Gegevens blijven bewaard.
 2. Kijk op https://status.supabase.com en https://www.githubstatus.com of er een storing is.
