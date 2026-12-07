@@ -4970,6 +4970,47 @@ function dhlBand(group,r0,r1,y0,y1,mat,o={}){ const T=DHLG.T, K=o.K||360, pos=[]
     pos.push(...A0,...A1,...B0, ...A1,...B1,...B0); const ua=k/K*(o.rep||1), ub=(k+1)/K*(o.rep||1); uv.push(ua,0,ua,1,ub,0, ua,1,ub,1,ub,0); }
   if(!pos.length) return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.computeVertexNormals();
   return vMesh(group,g,mat,o.shadow!==false); }
+// omloop Level 02 (plattegrond 'Level 02 - Podium', EO pack): 19 F&B-kiosken, toiletten, medische posten, VIP-foyer, fanshop, trappenhuizen en liftkernen naar Level 06
+// maten en posities uit de kleurvlakken en teksten van de plattegrond (kom-coördinaten, w = langs de omloop, d = naar buiten); hoogtes en uiterlijk geschat
+function buildDHLConcourse(group){ const G=DHLG, H=DHL_H, ry=ph=>Math.PI/2-ph, L=[];
+  const add=(t,x,z,w,d,h)=>L.push({t,x,z,w,d,h});
+  const sym=(t,x,z,w,d,h,mx=true,mz=true)=>{ for(const sx of mx?[1,-1]:[1]) for(const sz of mz?[1,-1]:[1]) add(t,x*sx,z*sz,w,d,h); };
+  // F&B-kiosken: 4 west, 5 oost, 5 noord, 5 zuid
+  sym('kiosk',92,20.7,10.4,5,3); sym('kiosk',90.7,41.1,10.2,5,3); add('kiosk',92.4,0,10.3,4.9,3);
+  sym('kiosk',37.2,100,6.6,4.5,3); sym('kiosk',19,103,7.8,4.3,3); add('kiosk',0,104,7.6,4.2,3); add('kiosk',0,-104,7.6,4.2,3);
+  // toiletten in de 'pods' op de lange zijden, opslag en elektra ernaast
+  sym('wc',98.2,24.6,4.3,3.6,3); sym('store',97.6,19.2,4.5,3.2,3); sym('elec',96.2,45.1,3.2,3,3); sym('elec',95.3,38.6,3,2.6,3);
+  // eindkanten: plant-, gezins- en opslagruimtes achter de kiosken
+  sym('store',40.2,113.7,5,4.5,3);
+  // medische posten: N- en Z-kern (MED. OFFICE naast lift en trap) en oost (MED. bij de fanshop)
+  add('med',0,116.4,7,3.4,3); add('med',0,-116.4,7,3.4,3); add('med',97.5,-2.4,6.6,4.5,3);
+  add('retail',104.6,0,10.8,8.6,3.5); add('vip',-99.3,0,31.2,20.1,4);
+  // kernen die doorlopen tot Level 06 (25 m): liften N/Z, trappenhuizen bij de gevel, liftkernen in de hoeken, trappenhuizen W/O
+  add('core',0,120.6,8,5.5,25-H); add('core',0,-120.6,8,5.5,25-H);
+  sym('core',20.4,117.6,6,7,25-H); sym('core',60,107.8,6,7,25-H); sym('core',84,80.5,6,7,25-H); sym('core',90.2,61.2,8,8,25-H);
+  sym('core',110.6,21.3,6,6,25-H); sym('core',105.3,42.6,6,6,25-H);
+  const tex=(w,h,f)=>{ const t=canvasTex(w,h,f); return t; };
+  const dark='#2b3036', M={};
+  M.kiosk=(()=>{ const t=tex(256,96,g=>{ g.fillStyle=dark; g.fillRect(0,0,256,96); g.fillStyle='#ffcc00'; g.fillRect(0,0,256,22); g.fillStyle='#1a1a1a'; g.font='bold 17px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('F&B',128,12);
+      g.fillStyle='#fff3d6'; g.fillRect(12,30,232,30); g.fillStyle='#8a9096'; for(let x=12;x<244;x+=6) g.fillRect(x,30,1,30); g.fillStyle='#c9c3b6'; g.fillRect(8,60,240,5); g.fillStyle='#3a4047'; g.fillRect(0,65,256,31); });
+    const e=tex(256,96,g=>{ g.fillStyle='#000'; g.fillRect(0,0,256,96); g.fillStyle='#ffe9a8'; g.fillRect(12,30,232,30); g.fillStyle='#ffcc00'; g.fillRect(0,0,256,22); });
+    return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:e,emissiveIntensity:.35,roughness:.6}); })();
+  const room=(base,door,sign)=>{ const t=tex(256,96,g=>{ g.fillStyle=base; g.fillRect(0,0,256,96); g.fillStyle='rgba(0,0,0,.08)'; for(let x=0;x<256;x+=32) g.fillRect(x,0,1,96);
+      g.fillStyle=door; g.fillRect(104,30,48,66); g.fillStyle='#c8ccd0'; g.fillRect(145,62,4,4); if(sign) sign(g); }); return new THREE.MeshStandardMaterial({map:t,roughness:.75}); };
+  M.wc=room('#dfe6e6','#5d7f86',g=>{ g.fillStyle='#1f4e9a'; g.fillRect(40,34,52,40); g.fillStyle='#fff'; g.beginPath(); g.arc(56,44,4,0,7); g.fill(); g.fillRect(53,50,6,16); g.beginPath(); g.arc(76,44,4,0,7); g.fill(); g.beginPath(); g.moveTo(76,49); g.lineTo(82,62); g.lineTo(70,62); g.fill(); g.fillRect(74,62,4,6); });
+  M.store=room('#8fa6b6','#5c6f7c'); M.elec=room('#8fa6b6','#4f5f6a',g=>{ g.fillStyle='#ffcc00'; g.beginPath(); g.moveTo(178,40); g.lineTo(196,72); g.lineTo(160,72); g.fill(); g.fillStyle='#111'; g.fillRect(176,50,4,12); });
+  M.med=room('#f1f2f0','#5d7f86',g=>{ g.fillStyle='#1f8a4c'; g.fillRect(40,30,52,52); g.fillStyle='#fff'; g.fillRect(60,36,12,40); g.fillRect(46,50,40,12); g.fillStyle='#1f8a4c'; g.font='bold 14px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.fillText('FIRST AID',200,22); });
+  M.core=room('#cfcbc3','#6b6f74');
+  M.retail=new THREE.MeshStandardMaterial({map:tex(256,96,g=>{ g.fillStyle='#b4001a'; g.fillRect(0,0,256,96); g.fillStyle='#e8eef2'; g.fillRect(10,26,236,62); g.fillStyle='#b4001a'; for(let x=10;x<246;x+=59) g.fillRect(x,26,3,62); }),roughness:.4,emissive:0x221010});
+  M.vip=new THREE.MeshStandardMaterial({color:0x34444f,roughness:.1,metalness:.55,emissive:0x0d1820});
+  const roof=new THREE.MeshStandardMaterial({color:0xd8d5ce,roughness:.9});
+  for(const it of L){ const ph=Math.atan2(it.z,it.x), b=vBox(group,it.x,H+it.h/2,it.z,it.w,it.h,it.d,M[it.t],ry(ph)); b.userData.dhlRoom=it.t;
+    if(it.t==='vip'){ const f=new THREE.MeshStandardMaterial({color:0xeeeeec}); for(const s of [-1,1]) for(const o of [-1,1]) vBox(group,it.x+Math.cos(ph)*s*it.d/2-Math.sin(ph)*o*it.w/2,H+it.h/2,it.z+Math.sin(ph)*s*it.d/2+Math.cos(ph)*o*it.w/2,0.3,it.h,0.3,f); vBox(group,it.x,H+it.h+0.15,it.z,it.w+0.2,0.3,it.d+0.2,f,ry(ph)); }
+    else if(it.t!=='core') vBox(group,it.x,H+it.h+0.06,it.z,it.w+0.3,0.12,it.d+0.3,roof,ry(ph)); }
+  { const lm=new THREE.MeshStandardMaterial({color:0xfffbea,emissive:0xfff3d0,emissiveIntensity:.9}); // lichtbalken onder de tweede ring (omloop Level 02)
+    for(let k=0;k<110;k++){ const ph=k/110*G.T, F=G.F2(ph), n=G.N2(ph), rs=G.RS2(ph); if(G.VOM.some(v=>Math.abs(G.nrm(ph-v+Math.PI)-Math.PI)*F<4)) continue;
+      for(const f of [0.45,0.75]){ const r=F+n*G.D2*f; if(r<G.LB(ph)+1) continue; const y=G.Y2-0.6+n*f*rs-0.12; vBox(group,r*Math.cos(ph),y,r*Math.sin(ph),2.4,0.12,0.3,lm,ry(ph)); } } }
+  return L; }
 function buildDHL(group){
   const dbl=THREE.DoubleSide, pal=[0xe6e8ea,0xd2d6da,0xbac3cc,0x9eacba,0xc8cdd2,0xa9b5c1,0xdfe2e5]; // foto's: lichtgrijze, witte en blauwgrijze stoelen door elkaar
   const conc=new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.9,side:dbl}), white=new THREE.MeshStandardMaterial({color:0xeeeeec,roughness:.6,side:dbl});
@@ -5090,6 +5131,7 @@ function buildDHL(group){
       vBeam(group,[a[0],HR(t)+0.4,a[1]],[b[0],HR(t)+3.5,b[1]],0.35,0.5,rib); vBeam(group,[b[0],HR(t)+3.5,b[1]],[c[0],HR(t)+3.9,c[1]],0.25,0.35,rib); } } // radiale spanten
   { const lightM=new THREE.MeshStandardMaterial({color:0xfffbe6,emissive:0xfff3c0,emissiveIntensity:.7}); for(let i=0;i<96;i++){ const t=i/96*Math.PI*2, p=seP(60,71,2.2,t), b=vBox(group,p[0],HR(t)+0.02,p[1],2.2,0.7,0.8,lightM); b.lookAt(0,HR(t)-12,0); } } // schijnwerpers in de binnenrand
   for(const t of [Math.PI*0.75,Math.PI*1.75]){ const p=seP(92,108,2.4,t), s=vBox(group,p[0],38,p[1],24,10,1.2,new THREE.MeshStandardMaterial({color:0x111111,emissive:0x0d2238,emissiveIntensity:.6})); s.lookAt(0,30,0); } // twee grote schermen
+  buildDHLConcourse(group);
 }
 
 // buitenhek rond alle parkeerterreinen (Jurre 3 dec 2026): gemeten op de luchtfoto (Esri z20) en gecheckt met Street View N01/W03/Z01-Z03/O01-O03; 'G' = schuifpoort bij een inrit
