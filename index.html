@@ -2456,6 +2456,8 @@ window.__SFC_CLOUD = Cloud;
 const ROLE_NAMES={admin:'Admin',partner:'Can edit plans',viewer:'View only',steward:'Steward link'};
 const acctEmail = n => { n=String(n||'').trim().toLowerCase(); if(n.includes('@')) return n; const s=n.normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); return s? s+'@sfc-dashboard.local' : ''; };
 const acctName = e => String(e||'').endsWith('@sfc-dashboard.local') ? String(e).slice(0,-20) : String(e||'');
+// inlognaam zoals een mens hem typt: spaties i.p.v. streepjes (Jurre 7 dec); inloggen werkt met beide vormen
+const acctShow = (e,label) => { if(label && acctEmail(label)===String(e||'').toLowerCase()) return String(label).trim(); const n=acctName(e); return String(e||'').endsWith('@sfc-dashboard.local') ? n.replace(/-/g,' ') : n; };
 const Auth = (()=>{
   let s=null; try{ s=JSON.parse(localStorage.getItem(SESS_KEY)); }catch(e){}
   let stw=null; // steward info {label, expires_at, match}
@@ -2492,7 +2494,7 @@ const Auth = (()=>{
     s=null; setTok(j);
     const p=await profile();
     if(!p){ try{ await aReq('logout',{}, {tok:s.at}); }catch(e){} s=null; saveS(); throw new Error('This account has no access to the dashboard. Ask the admin.'); }
-    s.role=p.role; s.label=p.label||acctName(email); s.matches=p.matches||null; saveS();
+    s.role=p.role; s.label=p.label||acctShow(email); s.matches=p.matches||null; s.typed=String(name).trim(); saveS();
     let prev=null; try{ prev=localStorage.getItem(OWNER_KEY); }catch(e){}
     if(prev && prev!==s.uid) clearData();          // ander account op dit apparaat: niets van de vorige laten staan
     try{ localStorage.setItem(OWNER_KEY,s.uid); }catch(e){}
@@ -2518,7 +2520,7 @@ const Auth = (()=>{
   function canSee(id){ const sc=scope(); if(!sc || !id.startsWith('plan:') || id==='plan:base') return true; return sc.includes(id.slice(5).split('@')[0]); }
   function canWrite(id){ const r=role(); return r==='admin' || (r==='partner' && id.startsWith('plan:') && canSee(id)); }
   function info(){ if(SFC_MODE==='steward'){ let i=stw; if(!i){ try{ i=JSON.parse(localStorage.getItem('sfc-steward-info')); }catch(e){} } return {role:'steward', label:(i&&i.label)||'Steward', until:i&&i.expires_at}; }
-    return s? {role:s.role, label:s.label, name:acctName(s.email), matches:s.matches} : null; }
+    return s? {role:s.role, label:s.label, uid:s.uid, name:(s.typed && !s.typed.includes('@') ? s.typed : acctShow(s.email,s.label)), matches:s.matches} : null; }
   async function verify(){ // rol/toegang opnieuw controleren (kan door de admin gewijzigd zijn)
     if(!s) return; try{ const p=await profile();
       if(!p){ s=null; saveS(); clearData(); Cloud.stop && Cloud.stop(); Gate.login('This account no longer has access. Ask the admin.'); return; }
@@ -2659,8 +2661,8 @@ const Acct = (()=>{
     const me=(Auth.info()||{});
     let h=`
       <table><tr><th>Account</th><th>May</th><th>Matches</th><th>Status</th><th></th></tr>`;
-    for(const p of rows){ const self=acctName(p.email)===me.name;
-      h+=`<tr data-u="${esc(p.user_id)}"><td><b>${esc(p.label||acctName(p.email))}</b><br><span class="muted">sign in as: ${esc(acctName(p.email))}</span></td>
+    for(const p of rows){ const self=p.user_id===me.uid;
+      h+=`<tr data-u="${esc(p.user_id)}"><td><b>${esc(p.label||acctShow(p.email))}</b><br><span class="muted">sign in as: ${esc(self&&me.name?me.name:acctShow(p.email,p.label))}</span></td>
         <td><select data-k="role" ${self?'disabled title="You cannot change your own role"':''}>${['viewer','partner','admin'].map(r=>`<option value="${r}" ${r===p.role?'selected':''}>${ROLE_NAMES[r]}</option>`).join('')}</select></td>
         <td style="font-size:12px">${scopeText(p.matches)}<br><button class="btn mini" data-a="scope">Change</button></td>
         <td>${self?'Active':`<button class="btn mini" data-a="active">${p.active?'Active · block':'Blocked · unblock'}</button>`}</td>
@@ -2678,7 +2680,7 @@ const Acct = (()=>{
       <div class="frow" style="margin-top:8px"><button class="btn pri" id="naGo">Create account</button><span class="muted" id="naMsg" style="font-size:12.5px"></span></div>`;
     open('Accounts & access',h);
     $('#naPw').value=genPw();
-    $('#naLabel').oninput=()=>{ if(!$('#naName').dataset.touched) $('#naName').value=acctName(acctEmail($('#naLabel').value)); };
+    $('#naLabel').oninput=()=>{ if(!$('#naName').dataset.touched) $('#naName').value=$('#naLabel').value.trim().toLowerCase(); };
     $('#naName').oninput=()=>{ $('#naName').dataset.touched=1; };
     $('#naScope').onchange=()=>{ const p=$('#naPick'); if($('#naScope').value==='pick'){ p.innerHTML=matchPicker([]); p.style.display=''; } else p.style.display='none'; };
     $('#naGo').onclick=async()=>{ const m=$('#naMsg'); const name=$('#naName').value.trim()||$('#naLabel').value.trim();
@@ -2686,7 +2688,7 @@ const Acct = (()=>{
       if(!name){ m.textContent='Fill in a name'; return; }
       $('#naGo').disabled=true; m.textContent='Creating…';
       try{ await Auth.rpc('sfc_admin_create',{e:acctEmail(name),pw:$('#naPw').value,r:$('#naRole').value,lbl:$('#naLabel').value.trim()||name,ms:matches});
-        const pw=$('#naPw').value; await people(); showSecret('Account created',`Sign-in name: ${acctName(acctEmail(name))}\nPassword: ${pw}`); }
+        const pw=$('#naPw').value; await people(); showSecret('Account created',`Sign-in name: ${name}\nPassword: ${pw}`); }
       catch(e){ m.textContent=e.message; $('#naGo').disabled=false; } };
     body().querySelectorAll('tr[data-u]').forEach(tr=>{ const u=tr.dataset.u, p=rows.find(x=>x.user_id===u);
       const patch=async(o)=>{ try{ await Auth.rest('sfc_profiles?user_id=eq.'+u,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(o)}); toast('Saved'); }catch(e){ toast(e.message.includes('admin')?'There must always be at least one admin':'Not saved: '+e.message); } people(); };
@@ -2695,8 +2697,8 @@ const Acct = (()=>{
         if(a==='active') patch({active:!p.active});
         if(a==='scope'){ const td=b.parentElement; td.innerHTML=`<select class="sc"><option value="all" ${!p.matches?'selected':''}>All matches</option><option value="pick" ${p.matches?'selected':''}>Only these:</option></select>${matchPicker(p.matches||[])}<button class="btn mini pri" style="margin-top:6px">Save</button>`;
           td.querySelector('.btn').onclick=()=>patch({matches: td.querySelector('.sc').value==='all'?null:[...td.querySelectorAll('input:checked')].map(x=>x.value)}); }
-        if(a==='pw'){ const pw=prompt('New password for “'+(p.label||acctName(p.email))+'” (at least 8 characters). Everyone signed in with this account is signed out.', genPw()); if(!pw) return;
-          try{ await Auth.rpc('sfc_admin_password',{u,pw}); showSecret('Password changed',`Sign-in name: ${acctName(p.email)}\nPassword: ${pw}`); }catch(e){ toast(e.message); } }
+        if(a==='pw'){ const pw=prompt('New password for “'+(p.label||acctShow(p.email))+'” (at least 8 characters). Everyone signed in with this account is signed out.', genPw()); if(!pw) return;
+          try{ await Auth.rpc('sfc_admin_password',{u,pw}); showSecret('Password changed',`Sign-in name: ${acctShow(p.email,p.label)}\nPassword: ${pw}`); }catch(e){ toast(e.message); } }
         if(a==='del'){ if(!b.dataset.armed){ b.dataset.armed=1; b.textContent='Sure?'; setTimeout(()=>{ delete b.dataset.armed; b.textContent='Delete'; },3000); return; }
           try{ await Auth.rpc('sfc_admin_delete',{u}); toast('Account deleted'); people(); }catch(e){ toast(e.message); } }
       }); });
