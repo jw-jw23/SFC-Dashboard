@@ -1155,8 +1155,10 @@ body.mob .toast{bottom:calc(22px + env(safe-area-inset-bottom));max-width:calc(1
 /* 3D */
 body.mob .v3bar{top:8px;left:8px;right:8px;gap:5px}
 body.mob .v3bar button{padding:8px 10px;font-size:12.5px}
-body.mob .v3bar #spdWrap{flex-basis:100%;justify-content:space-between}
-body.mob .v3bar #spdWrap input{flex:1}
+body.mob .v3bar #spdWrap{padding:4px 8px!important;gap:6px!important;font-size:11.5px!important}
+body.mob .v3bar #spdWrap .spdT{display:none}
+body.mob .v3bar #spdWrap input{width:86px}
+body.mob .v3bar #spdWrap #spdLbl{min-width:44px!important}
 body.mob .v3help{left:8px;right:70px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:none;font-size:11.5px;padding:7px 10px;transition:opacity .4s}
 body.mob .v3help.fade{opacity:0;pointer-events:none}
 body.mob .v3cmp{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:46px;height:46px}
@@ -1166,6 +1168,9 @@ body.mob .v3cmp{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width
 .v3joy.show~.v3help{left:156px}
 body.mob .v3joy.show~.v3help{left:8px;right:8px;bottom:auto;top:96px}
 .v3help{transition:opacity .4s}.v3help.fade{opacity:0;pointer-events:none}
+.v3help{cursor:pointer}
+/* telefoon liggend: uitleg klein rechtsonder, niet midden in beeld (Jurre 7 dec) */
+@media (max-height:520px){ body.mob .v3help, body.mob .v3joy.show~.v3help{top:auto;bottom:8px;left:auto;right:60px;max-width:44%;font-size:10.5px;padding:5px 8px;line-height:1.4} }
 #matchPill .ms,#venuePill .vs2{display:none}
 body.mob #matchPill .ml,body.mob #venuePill .vl{display:none}
 body.mob #matchPill .ms,body.mob #venuePill .vs2{display:inline}
@@ -2153,7 +2158,7 @@ function refresh3D(){ if(window.Stadium3D && view==='3d') window.Stadium3D.refre
 $('#tabMap').onclick=()=>setView('map'); $('#tab3d').onclick=()=>setView('3d');
 function updateBanner(){
   const b=$('#banner'); const empty=!planCount(state);
-  if(view!=='map' || !empty || editMode){ b.style.display='none'; return; }
+  if(view!=='map' || !empty || editMode || document.body.classList.contains('ro')){ b.style.display='none'; return; } // kijkers/steward-link: geen 'Turn on Edit'-melding (Jurre 7 dec)
   const cur=matchById(currentId);
   const vid=curVenue().id;
   const src = db.matches.filter(m=>m.id!==currentId && (m.venue||'danie')===vid && planCount(db.plans[planKey(m)])>0)
@@ -2607,6 +2612,7 @@ function applyRoleUI(){
   b.classList.toggle('nomatch', r!=='admin');
   b.classList.toggle('noimport', r!=='admin');
   b.dataset.role=r||'';
+  { const ds=$('#exportBtn') && $('#exportBtn').closest('.sec'); if(ds) ds.style.display = r==='steward' ? 'none' : ''; } // steward-link: geen data-export (Jurre 7 dec)
   ['#evMatch','#evDate','#evTime','#evGates','#evVisitors'].forEach(q=>{ const el=$(q); if(el) el.disabled=(r==='viewer'||r==='steward'); });
   if((r==='viewer'||r==='steward') && typeof editMode!=='undefined' && editMode) setEdit(false);
   const h=$('#dataHint'); if(h) h.textContent = r==='admin' ? 'Everything is shared online: everyone who is signed in sees the same version. Export downloads a JSON backup. Import replaces the shared data for everyone with the contents of such a file (admin only).'
@@ -5142,7 +5148,7 @@ function init(el){
   // UI
   const bar=document.createElement('div'); bar.className='v3bar';
   const views=[['overview','Overview'],['center','Centre spot'],['walk','🚶 Walk around']];
-  bar.innerHTML=views.map(([k,l])=>`<button data-v="${k}">${l}</button>`).join('') + `<label id="spdWrap" style="background:#fff;border-radius:8px;box-shadow:var(--shadow);padding:6px 10px;display:none;align-items:center;gap:8px;font-weight:600;color:var(--maroon);font-size:12.5px">Walking speed <input id="spdSlider" type="range" min="1" max="25" step="0.5" value="5" style="accent-color:#6e0c2c"><span id="spdLbl" style="min-width:52px"></span></label>`;
+  bar.innerHTML=views.map(([k,l])=>`<button data-v="${k}">${l}</button>`).join('') + `<label id="spdWrap" style="background:#fff;border-radius:8px;box-shadow:var(--shadow);padding:6px 10px;display:none;align-items:center;gap:8px;font-weight:600;color:var(--maroon);font-size:12.5px"><span class="spdT">Walking speed</span> <input id="spdSlider" type="range" min="1" max="25" step="0.5" value="5" style="accent-color:#6e0c2c"><span id="spdLbl" style="min-width:52px"></span></label>`;
   el.appendChild(bar);
   const cmp=document.createElement('div'); cmp.className='v3cmp'; cmp.title='North'; cmp.innerHTML='<div class="nd"><b>N</b><i></i></div>'; el.appendChild(cmp);
 
@@ -5213,7 +5219,7 @@ function goView(v,help){
     : hang ? '<b>Look around:</b> drag with the mouse to look around from above the centre spot · <b>Zoom:</b> scroll · click a sphere for tasks and responsibilities'
     : '<b>Rotate:</b> drag with left mouse button · <b>Pan:</b> right mouse button · <b>Zoom:</b> scroll · click a sphere for tasks and responsibilities';
   joy.x=joy.y=0; if(window.__SFC_JOY){ window.__SFC_JOY.classList.toggle('show',walk&&TOUCH3); window.__SFC_JOY.firstChild.style.transform=''; }
-  help.classList.remove('fade'); clearTimeout(help._t); if(SMALL3||TOUCH3) help._t=setTimeout(()=>help.classList.add('fade'),7000);
+  help.classList.remove('fade'); clearTimeout(help._t); if(SMALL3||TOUCH3) help._t=setTimeout(()=>help.classList.add('fade'),SMALL3?4000:7000); help.onclick=()=>help.classList.add('fade'); // tik = weg
 }
 
 function resize(){ if(!container) return; const w=container.clientWidth, h=container.clientHeight; if(!w||!h) return; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
