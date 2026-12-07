@@ -1,7 +1,7 @@
 # Dashboard zelf live zetten (Mac)
 
 Met één commando versleutel je het dashboard, zet je het op GitHub (main en site)
-en wacht je tot https://jw-jw23.github.io/SFC-Dashboard/ de nieuwe versie toont.
+en wacht je tot https://stellenboschfc-security.github.io/SFC-Dashboard/ de nieuwe versie toont.
 
 Alleen de **versleutelde** `index.html` gaat ooit naar GitHub. De onversleutelde
 bron (`dashboard-bron.html`) blijft op je Mac (staat in `.gitignore`), en het
@@ -34,7 +34,7 @@ Open **Terminal** (Cmd+Spatie, typ "Terminal") en plak deze regels één voor é
 4. De repo op je Mac zetten (komt in je thuismap, map `SFC-Dashboard`):
 
    ```
-   cd ~ && git clone https://github.com/jw-jw23/SFC-Dashboard.git
+   cd ~ && git clone https://github.com/stellenboschfc-security/SFC-Dashboard.git
    ```
 
 5. Handig: een kort commando `sfc` maken:
