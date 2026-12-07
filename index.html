@@ -1752,7 +1752,7 @@ function drawPitch(){ drawBase(); outlineLayer.clearLayers(); drawSafety(); }
 let tileErr=0, tileOk=0, tileWarned=false;
 map.eachLayer(l=>{ if(l instanceof L.TileLayer && /World_Imagery/.test(l._url||'')){ l.on('tileerror',()=>{ tileErr++; checkTiles(); }); l.on('tileload',()=>{ tileOk++; }); } });
 function checkTiles(){ if(tileWarned || tileOk>0 || tileErr<4) return; tileWarned=true;
-  const W=L.Control.extend({options:{position:'topleft'}, onAdd(){ const d=L.DomUtil.create('div','tilewarn'); d.innerHTML='<b>The aerial photo is blocked here</b>, you are seeing a drawn map of the site. <span style="opacity:.75">Posts, routes and zones are in the right place.</span> <a href="#" style="color:var(--maroon);font-weight:600">Close</a>'; d.querySelector('a').onclick=e=>{e.preventDefault(); d.remove();}; return d; }});
+  const W=L.Control.extend({options:{position:'topleft'}, onAdd(){ const d=L.DomUtil.create('div','tilewarn'); d.innerHTML='<b>The aerial photo is not available right now</b>, you are seeing a street map (OpenStreetMap) instead. <span style="opacity:.75">Posts, routes and zones are in the right place.</span> <a href="#" style="color:var(--maroon);font-weight:600">Close</a>'; d.querySelector('a').onclick=e=>{e.preventDefault(); d.remove();}; return d; }});
   map.addControl(new W()); }
 
 function renderMap(){
