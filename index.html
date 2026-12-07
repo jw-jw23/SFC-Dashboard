@@ -2457,7 +2457,7 @@ const ROLE_NAMES={admin:'Admin',partner:'Can edit plans',viewer:'View only',stew
 const acctEmail = n => { n=String(n||'').trim().toLowerCase(); if(n.includes('@')) return n; const s=n.normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); return s? s+'@sfc-dashboard.local' : ''; };
 const acctName = e => String(e||'').endsWith('@sfc-dashboard.local') ? String(e).slice(0,-20) : String(e||'');
 // inlognaam zoals een mens hem typt: spaties i.p.v. streepjes (Jurre 7 dec); inloggen werkt met beide vormen
-const acctShow = (e,label) => { if(label && acctEmail(label)===String(e||'').toLowerCase()) return String(label).trim(); const n=acctName(e); return String(e||'').endsWith('@sfc-dashboard.local') ? n.replace(/-/g,' ') : n; };
+const acctShow = (e,label) => { if(label && acctEmail(label)===String(e||'').toLowerCase()) return String(label).trim(); const n=acctName(e); return String(e||'').endsWith('@sfc-dashboard.local') ? n.split('-').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ') : n; }; // hoofdletter per woord, zoals de andere accounts (Jurre 7 dec)
 const Auth = (()=>{
   let s=null; try{ s=JSON.parse(localStorage.getItem(SESS_KEY)); }catch(e){}
   let stw=null; // steward info {label, expires_at, match}
@@ -2680,7 +2680,7 @@ const Acct = (()=>{
       <div class="frow" style="margin-top:8px"><button class="btn pri" id="naGo">Create account</button><span class="muted" id="naMsg" style="font-size:12.5px"></span></div>`;
     open('Accounts & access',h);
     $('#naPw').value=genPw();
-    $('#naLabel').oninput=()=>{ if(!$('#naName').dataset.touched) $('#naName').value=$('#naLabel').value.trim().toLowerCase(); };
+    $('#naLabel').oninput=()=>{ if(!$('#naName').dataset.touched) $('#naName').value=$('#naLabel').value.trim(); };
     $('#naName').oninput=()=>{ $('#naName').dataset.touched=1; };
     $('#naScope').onchange=()=>{ const p=$('#naPick'); if($('#naScope').value==='pick'){ p.innerHTML=matchPicker([]); p.style.display=''; } else p.style.display='none'; };
     $('#naGo').onclick=async()=>{ const m=$('#naMsg'); const name=$('#naName').value.trim()||$('#naLabel').value.trim();
