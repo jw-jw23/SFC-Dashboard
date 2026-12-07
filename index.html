@@ -1048,6 +1048,9 @@ table.zt tr.z:hover td{background:#faf3ea}
 #acct .newlink input{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#faf6ef}
 #acct .mini{padding:4px 9px;font-size:12px}
 #acct .muted{color:var(--muted)}
+body.ro #venuePill{cursor:default}body.ro #venuePill:hover{background:rgba(255,255,255,.12)}body.ro #venuePill .car{display:none}
+.pwwrap{position:relative;display:block}.pwwrap input{padding-right:40px!important}.pwwrap .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:30px;margin:0!important;padding:0!important;border:0!important;background:none!important;cursor:pointer;color:#6b5a60;display:grid;place-items:center}.pwwrap .eye svg{width:20px;height:20px}
+#gate .pwwrap .eye{color:#6e0c2c;width:34px!important;height:34px;left:auto;right:4px;margin:0!important;padding:0!important}
 body.ro #editBtn,body.ro #resetBtn,body.nomatch #addFxBtn,body.nomatch .fx .del,body.noimport #importBtn{display:none!important}
 #menuUser{cursor:pointer;user-select:none;color:#fff;align-self:center}
 #menuUser:hover{background:rgba(255,255,255,.2)}
@@ -2281,7 +2284,8 @@ function renderVenueDropdown(){
     m.venue=el.dataset.v; save(); openPlan(currentId,true); toast('Stadium changed to '+STADIUMS[m.venue].name);
   });
 }
-$('#venuePill').onclick=e=>{ e.stopPropagation(); $('#mdd').classList.remove('show'); const dd=$('#vdd'); if(dd.classList.toggle('show')) renderVenueDropdown(); };
+$('#venuePill').onclick=e=>{ e.stopPropagation(); if(document.body.classList.contains('ro')) return; // steward-link/kijker: stadion ligt vast (Jurre 7 dec)
+  $('#mdd').classList.remove('show'); const dd=$('#vdd'); if(dd.classList.toggle('show')) renderVenueDropdown(); };
 document.addEventListener('click',e=>{ if(!e.target.closest('#vdd')) $('#vdd').classList.remove('show'); });
 
 /* ============ SHARED VERSION (online sync) ============ */
@@ -2537,10 +2541,17 @@ const Auth = (()=>{
   return { stewardWrongPw, start, signIn, signOut, refresh, token, rest, rpc, role, scope, canSee, canWrite, info, changePassword, stewardFetch, stewardEnded, exitSteward, lost, verify };
 })();
 
+/* ---- oogje bij wachtwoordvelden (Jurre 7 dec) ---- */
+const EYE_OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_SHUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
+function addEyes(root){ (root||document).querySelectorAll('input[type=password]').forEach(inp=>{ if(inp.parentElement.classList.contains('pwwrap')) return;
+  const w=document.createElement('span'); w.className='pwwrap'; if(inp.style.width){ w.style.width=inp.style.width; inp.style.width='100%'; } inp.parentNode.insertBefore(w,inp); w.appendChild(inp);
+  const b=document.createElement('button'); b.type='button'; b.className='eye'; b.title='Show password'; b.setAttribute('aria-label','Show password'); b.innerHTML=EYE_OPEN; w.appendChild(b);
+  b.onclick=e=>{ e.preventDefault(); const show=inp.type==='password'; inp.type=show?'text':'password'; b.innerHTML=show?EYE_SHUT:EYE_OPEN; b.title=show?'Hide password':'Show password'; b.setAttribute('aria-label',b.title); inp.focus(); }; }); }
 /* ---- inlogscherm ---- */
 const Gate = (()=>{
   const g=()=>document.getElementById('gate'), body=()=>document.getElementById('gateBody');
-  function show(h){ g().classList.remove('hide'); body().innerHTML=h; const f=body().querySelector('input'); if(f) setTimeout(()=>f.focus(),50); }
+  function show(h){ g().classList.remove('hide'); body().innerHTML=h; addEyes(body()); const f=body().querySelector('input'); if(f) setTimeout(()=>f.focus(),50); }
   function busy(btn,on,txt){ btn.disabled=on; if(txt) btn.textContent=txt; }
   function login(msg){
     show(`<label>Account name</label><input id="gName" autocomplete="username" autocapitalize="none" spellcheck="false">
@@ -2571,7 +2582,7 @@ const Gate = (()=>{
   }
   function stewardPw(msg){
     show(`<p><b>Steward access</b><br>Enter the password for this match. You got it together with the link.</p>
-      <label>Password</label><input id="gPw" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <label>Password</label><input id="gPw" type="password" autocapitalize="none" autocomplete="off" spellcheck="false">
       <button id="gGo">Open</button><div class="gmsg" id="gMsg">${esc(msg||'')}</div>
       <button class="link" id="gIn">I have an account: sign in</button>`);
     const go=async()=>{ const b=$('#gGo'), m=$('#gMsg'), pw=$('#gPw').value.trim(); m.textContent=''; if(!pw) return; busy(b,true,'Checking…');
@@ -2622,7 +2633,7 @@ document.addEventListener('click',e=>{ const d=$('#udd'); if(d && d.classList.co
 /* ---- beheer: accounts en steward-links ---- */
 const Acct = (()=>{
   const box=()=>$('#acct'), body=()=>$('#acctBody');
-  function open(title,h){ $('#acctTitle').textContent=title; body().innerHTML=h; box().classList.add('show'); }
+  function open(title,h){ $('#acctTitle').textContent=title; body().innerHTML=h; addEyes(body()); box().classList.add('show'); }
   function close(){ box().classList.remove('show'); }
   const homeMatches=()=>db.matches.filter(m=>m.home).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const mLabel=m=>{ const d=new Date(m.date+'T12:00'); return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+' '+d.getFullYear()+' · '+m.opp+(m.venue&&m.venue!=='danie'?' ('+venueOf(m).name+')':''); };
@@ -2640,7 +2651,7 @@ const Acct = (()=>{
     open('Accounts & access','<p class="hint">Loading…</p>');
     let rows; try{ rows=await Auth.rest('sfc_profiles?select=user_id,email,label,role,matches,active,created_at&order=created_at'); }catch(e){ body().innerHTML='<p class="hint">Could not load the accounts: '+esc(e.message)+'</p>'; return; }
     const me=(Auth.info()||{});
-    let h=`<p class="hint">One account per group (e.g. Stewards, Byers supervisors, SAPS, Medics, SFC) or per person. Give each account only what it needs. No real names or phone numbers needed.</p>
+    let h=`
       <table><tr><th>Account</th><th>May</th><th>Matches</th><th>Status</th><th></th></tr>`;
     for(const p of rows){ const self=acctName(p.email)===me.name;
       h+=`<tr data-u="${esc(p.user_id)}"><td><b>${esc(p.label||acctName(p.email))}</b><br><span class="muted">sign in as: ${esc(acctName(p.email))}</span></td>
