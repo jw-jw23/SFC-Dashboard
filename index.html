@@ -836,6 +836,8 @@ table.zt tr.z:hover td{background:#faf3ea}
 .fl-box .ph-opt{margin-top:0;font-weight:600}
 .fl-leg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:6px 0 0}
 .fl-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.fl-note{font-size:11px;line-height:1.35;color:var(--muted);margin:6px 0 0}
+.fl-src{font-size:11px;color:var(--muted);margin:4px 0 0}.fl-src summary{cursor:pointer}.fl-src ul{margin:4px 0 0 16px;padding:0}
 .fl-box .ph-src{margin-top:5px}
 .leaflet-flow-pane canvas{position:absolute;left:0;top:0;pointer-events:none}
 @media (max-width:1280px){ .phasetabs button{padding:7px 9px} .phasetabs button .pdot{display:none} }
@@ -1631,6 +1633,7 @@ function renderPhase(){
     <div class="ph-focus">${planCount(state)?`In focus now: <b>${fi}</b> of ${state.items.length} posts, <b>${fr}</b> of ${state.routes.length} routes, <b>${fz}</b> of ${state.zones.length} zones. The rest is shown faded.`:'No posts, routes or zones in this plan yet.'}</div>
     <div class="fl-box"><label class="ph-opt"><input type="checkbox" id="flOn" ${flowOn?'checked':''}> Animate crowd flow</label>
       <div class="fl-leg"><span><i style="background:#2fb36b"></i>flowing</span><span><i style="background:#f0a020"></i>busy</span><span><i style="background:#e0362c"></i>crowded / queue</span></div>
+      ${flowNote()}
 </div>
     <details class="ph-list pr" open><summary>Priorities</summary>${li('pri')}</details>
     <details class="ph-list rk" open><summary>Risks</summary>${li('risk')}</details>`;
@@ -1855,23 +1858,19 @@ function applyVisibility(){
 
 
 /* ============ CROWD FLOW (animation, indicative) ============ */
-// Bewegende stipjes langs de looproutes. Bron: de looproutes van het plan; heeft het plan er geen, dan geschatte paden
-// naar de echte ingangen van het model (DHL: ingang 1/2/3, Athlone: oversteekplaats Cross Blvd en de rode hoekpleinen,
-// Danie Craven: looproutes uit het Durban City-plan en de zuidoostingang van de open tribune). Geen echte bezoekersaantallen.
+// Mensenstroom als kleine simulatie (7 dec, Jurre: 'nog niet super realistisch, vooral DHL en Athlone'):
+// - mensen komen van echte bronnen (Fan Walk / MyCiTi via Green Point Circle, V&A Waterfront, parkeerterreinen P3/P4 aan Hickory St, ...)
+// - elk pad heeft een breedte (stroom vult de straat, de poortlijn en de trap), elk stipje houdt zijn plek in de breedte
+// - wachtrij per draaihek: elke baan laat ~450 mensen per uur door (ticket + fouillering, schatting), wie later komt sluit achteraan aan
+// - trappen langzamer (Green Guide), drukte-kleur = mensen per m² (Fruin): groen < 0,7, oranje < 1,5, rood daarboven of wachtend
+// Alle aantallen en verdelingen zijn schattingen; zie FLOW_NET voor de bronnen per stadion.
 let flowOn = db.flowOn!==false;
 const FLOW_DEF = {
-  // DHL: wereldcoördinaten (x = oost, z = zuid, m vanaf het stadionmidden), uit buildDHLSite: plein -> poortlijn -> trap -> dek -> gevel
+  // oude DHL-paden (3 dec): blijven staan omdat buildDHLSite er de bomen mee vrijhoudt; de animatie gebruikt FLOW_NET.dhl
   dhl:{sys:'world', paths:[
     ['North Gate · Entrance 1',[[-252,-95],[-236,-72],[-213,-58],[-205,-44],[-186,-20],[-140,-12],[-128,-12]],2],
     ['Main Gate · Entrance 2 (Grand Stair)',[[-100,265],[-70,240],[-43,219],[-38,215.6],[27,187.5],[8,142]],2],
-    ['South Gate · Entrance 3 (East Forecourt)',[[200,185],[172,152],[153,133.4],[149.5,128.5],[132.5,108.8],[108,72]],2] ]}, // 3 dec: poorten = zuilenlijnen onder aan de trappen (luchtfoto z20, Street View); index 2 = poort
-  // Athlone: modelcoördinaten (draaien mee met het stadion), uit buildAthlone: oversteek Cross Blvd z -113..-100, poort zuid z 15, hoekpleinen NW/ZW/ZO
-  athlone:{sys:'model', paths:[
-    ['Crossing Cross Blvd → north-west plaza',[[-150,-106],[-108,-106],[-79,-98],[-58,-80]]],
-    ['Cross Blvd south gate → west entrance',[[-125,15],[-104,15],[-80,-5],[-64,-5]]],
-    ['South-west plaza',[[-125,95],[-110,92],[-91,88],[-62,66]]],
-    ['South-east plaza',[[60,150],[58,127],[56,108],[42,80]]] ]},
-  // Danie Craven: modelcoördinaten (dcLL); zuidoost-trap met draaihekken naar de open tribune (foto's 27 nov)
+    ['South Gate · Entrance 3 (East Forecourt)',[[200,185],[172,152],[153,133.4],[149.5,128.5],[132.5,108.8],[108,72]],2] ]},
   // Danie Craven (Jurre 2 dec): bij low-risk wedstrijden alleen de hoofdtribune open; van het parkeerterrein (looproute Durban City-plan)
   // over het pad achter de tribune naar Entrance 1-4 (trappen bij z -42/-18/18/42, voet x -86, boven x -76), dan de omloop in.
   // Ingang noord (vak 2/3) = alleen leveranciers, zuidoost (hoek 5) normaal niet gebruikt: daar geen stroom.
@@ -1884,66 +1883,170 @@ const FLOW_DEF = {
       [[-112,-138],[-113,-108],[-104,-78],[-89,-62],[-89,z0],[-86,z0],[-76.4,z0],[-69,z0]], 5]) ],
     seats:{x0:-61,x1:-47,z0:-48,z1:48, skip:[[-3.5,3.5]], mapDx:-14 /* kaart: ijking wijkt bij de hoofdtribune ~14 m af, zo vallen de stipjes op de tribune van de luchtfoto */}, gather:{x0:-84,x1:-77,z0:-10,z1:10, n:.18, skip:[[-2,2]]} }, // na afloop: buiten, bij de uitgang van de spelerstunnel achter de hoofdtribune (Jurre 2 dec); gang vrij voor de spelers
 };
-function flowSources(){ // [{name, ll:[...], est}] altijd van buiten naar binnen
+// FLOW_NET: per stadion de looppaden met breedte. Punt = [x, z, breedte m, vlag]; vlag 'g' = poort (draaihekken), 's' = vanaf hier trap tot het volgende punt.
+// sh = aandeel van het publiek (schatting, per poort ongeveer naar het aantal banen), g = poort-id (paden met dezelfde poort delen de draaihekken en de wachtrij), wave = komt in golven (bus/trein).
+const FLOW_NET = {
+  // DHL: wereldcoördinaten (x = oost, z = zuid, m). Poorten en trappen uit buildDHLSite (luchtfoto z20, Street View, OSM: entrance=main bij North/South Gate).
+  // Bronnen: Stad Kaapstad, wedstrijddag-info 2026 (Fan Walk Waterkant St → Somerset Rd → onderdoorgang Green Point Circle → poorten; gratis MyCiTi
+  // Civic Centre → Stadium station; e-hailing Helen Suzman Blvd; afgesloten: Fritz Sonnenberg Rd, Vlei Rd, Granger Bay Blvd, Stephan Way, Fort Wynyard St);
+  // Fast Facts: 87-88 draaihekken, verdeling per poort geschat 40 / 24 / 24 (4 per hokje). Aandelen per bron: schatting.
+  dhl:{sys:'world', gates:{main:{n:40,nm:'Main Gate'}, south:{n:24,nm:'South Gate'}, north:{n:24,nm:'North Gate'}}, paths:[
+    {n:'Fan Walk & MyCiTi → Main Gate', src:'Fan Walk and MyCiTi Stadium station, through the Green Point Circle underpass', sh:.34, g:'main', wave:1, pts:[
+      [-1.5,300.9,12],[-11.9,287.4,14],[-23.8,273.7,18],[-51.4,256.3,40],[-56.8,223.6,74],[-45.3,215.7,74,'g'],[-40.4,212.3,78,'s'],[27,187.5,48],[23,162,34],[20.3,141,28]]},
+    {n:'Helen Suzman Blvd drop-off → Main Gate', src:'E-hailing and drop-off on Helen Suzman Blvd, across the Fan Walk plaza', sh:.12, g:'main', pts:[
+      [-108.7,247,16],[-79.4,236.7,40],[-56.8,223.6,74],[-45.3,215.7,74,'g'],[-40.4,212.3,78,'s'],[27,187.5,48],[23,162,34],[20.3,141,28]]},
+    {n:'V&A Waterfront → South Gate', src:'V&A Waterfront car parks and MyCiTi, along Granger Bay Blvd', sh:.2, g:'south', wave:1, pts:[
+      [282,152,10],[245,166,12],[205,172,16],[173,168.2,34],[154.4,142.2,44],[149.75,135.7,44,'g'],[146.25,130.8,46,'s'],[132.5,108.75,50],[114,94,34],[102.5,84.5,26]]},
+    {n:'Granger Bay Blvd → South Gate', src:'From Green Point Circle along Granger Bay Blvd', sh:.1, g:'south', pts:[
+      [48,311,8],[118,270,8],[172,240,10],[188,200,14],[173,168.2,34],[154.4,142.2,44],[149.75,135.7,44,'g'],[146.25,130.8,46,'s'],[132.5,108.75,50],[114,94,34],[102.5,84.5,26]]},
+    {n:'Beach Rd / Mouille Point → North Gate', src:'Mouille Point, Sea Point and Beach Rd, down Fritz Sonnenberg Rd', sh:.15, g:'north', pts:[
+      [-265,-183,10],[-264,-120,10],[-257,-92,14],[-229.3,-82.2,22],[-215.7,-62.5,24],[-212.35,-57.55,24,'g'],[-206,-52.5,26,'s'],[-186,-20.5,32],[-152,-17,24],[-128,-14,20]]},
+    {n:'Stephan Way → North Gate', src:'Green Point Park side, along Stephan Way', sh:.09, g:'north', pts:[
+      [-278,-146,8],[-266,-146,10],[-264,-120,10],[-257,-92,14],[-229.3,-82.2,22],[-215.7,-62.5,24],[-212.35,-57.55,24,'g'],[-206,-52.5,26,'s'],[-186,-20.5,32],[-152,-17,24],[-128,-14,20]]} ]},
+  // Athlone: modelcoördinaten (draaien mee met het stadion). Hekken en poorten uit buildAthlone (binnenhek met V-luifels NW/ZW/ZO, buitenhek ATH_FENCE
+  // met schuifpoorten). Stad Kaapstad: parkeren P3/P4 via Hickory St vanaf Klipfontein Rd; afgesloten: Cross Blvd, Klipfontein Rd, Springbok St,
+  // Hickory St, Clover Cres; geen kaartverkoop bij het stadion. Aantal controlebanen per poort onbekend: aangenomen dat een vol stadion in ongeveer een uur
+  // binnen kan (Green Guide: ~660 per baan per uur → 34.000/660 ≈ 52 banen), verdeeld naar de breedte van de poorten (25/25/19 m). Aandelen: schatting.
+  athlone:{sys:'model', gates:{nw:{n:19,nm:'North-west entrance'}, sw:{n:19,nm:'South-west entrance'}, se:{n:14,nm:'South-east entrance'}}, paths:[
+    {n:'Cross Blvd crossing → NW entrance → West Stand', src:'On foot and by minibus taxi along Cross Blvd, over the crossing', sh:.15, g:'nw', wave:1, pts:[
+      [-160,-106,6],[-118,-106,8],[-109.6,-102.3,7],[-96,-104,12],[-81.4,-103.4,22],[-72,-92.5,22,'g'],[-66,-84,12],[-84,-66,8],[-90,-50,6],[-90,-30,6],[-79,-30,5],[-70,-30,4]]},
+    {n:'Cross Blvd crossing → NW entrance → North Stand', src:'On foot and by minibus taxi along Cross Blvd, over the crossing', sh:.09, g:'nw', wave:1, pts:[
+      [-160,-106,6],[-118,-106,8],[-109.6,-102.3,7],[-96,-104,12],[-81.4,-103.4,22],[-72,-92.5,22,'g'],[-62,-82,12],[-52,-73,8]]},
+    {n:'North car park → NW entrance', src:'North car park (Springbok St)', sh:.12, g:'nw', pts:[
+      [-10,-150,8],[-40,-120,10],[-65,-112,14],[-81.4,-103.4,22],[-72,-92.5,22,'g'],[-62,-82,12],[-52,-73,8]]},
+    {n:'Klipfontein Rd → SW entrance → South Stand', src:'Buses and minibus taxis on Klipfontein Rd, via Lower Klipfontein Rd', sh:.2, g:'sw', wave:1, pts:[
+      [-150,104,8],[-118,93,8],[-106,90,8],[-96,94,16],[-95.7,93.6,22],[-85.5,84,24,'g'],[-74,80,12],[-64,100,10],[-50,113,10],[-25,117,8],[-14,114,6]]},
+    {n:'Klipfontein Rd → SW entrance → West Stand', src:'Buses and minibus taxis on Klipfontein Rd, via Lower Klipfontein Rd', sh:.16, g:'sw', wave:1, pts:[
+      [-150,104,8],[-118,93,8],[-106,90,8],[-96,94,16],[-95.7,93.6,22],[-85.5,84,24,'g'],[-78,74,10],[-90,60,6],[-90,30,6],[-79,30,5],[-70,30,4]]},
+    // P3/P4 = het parkeerterrein ten oosten van het stadion (Hickory St); rijen lopen oost-west, gangpaden op z ~52/72/91/109 (luchtfoto z20).
+    // De oosttribune heeft geen looppad achter de trappentorens (binnenhek x 84): je gaat aan de zuidkant onder de tribune door (begane grond open tussen de kolommen).
+    {n:'P3/P4 (Hickory St) → SE entrance → East Stand', src:'Car parks P3 and P4, entered from Hickory St', sh:.1, g:'se', pts:[
+      [170,91,6],[100,91,8],[88,95,12],[78,98.8,18],[68.2,105.7,18,'g'],[61,103,8],[61,97,8],[70,90,6],[80,64,5],[79,53,5],[70,51,5],[70,0,5],[70,-30,4]]},
+    {n:'P3/P4 (Hickory St) → SE entrance → East Stand (south half)', src:'Car parks P3 and P4, entered from Hickory St', sh:.08, g:'se', pts:[
+      [170,109,6],[102,109,8],[88,102,14],[78,98.8,18],[68.2,105.7,18,'g'],[61,103,8],[61,97,8],[70,90,6],[80,64,5],[79,53,5],[70,51,5],[70,30,4]]},
+    {n:'P3/P4 (Hickory St) → SE entrance → South Stand', src:'Car parks P3 and P4, entered from Hickory St', sh:.1, g:'se', pts:[
+      [170,72,6],[100,72,8],[94,86,10],[86,96,14],[78,98.8,18],[68.2,105.7,18,'g'],[58,112,10],[30,116,10],[14,114,6]]} ]},
+};
+// zelf getekende looproutes: 4 m breed, aan het eind net genoeg draaihekken (zie flowRebuild)
+const FLOW_OWN={w:4, n:8};
+const FLOW_TPH=450;   // mensen per uur per draaihek, inclusief ticketscan en fouillering (schatting; Green Guide zonder fouillering: 660)
+const FLOW_TS=6;      // tijd versneld: 6 s echt = 1 s op het scherm
+function flowSources(){ // [{name, ll:[...], w:[...], st:[...], gate, gid, sh, wave, est}] altijd van buiten naar binnen
   const own=state.routes.filter(r=>r.type==='walking' && r.pts.length>1 && !(curVenue().id==='danie' && /^dc07[34]$/.test(r.id)));
-  if(own.length) return own.map(r=>({name:r.name||'Walking route', ll:r.pts, est:false, rid:r.id}));
-  const V=window.__SFC_VENUE(), D=FLOW_DEF[V.id]; if(!D) return [];
-  const t=-(V.rot||0)*Math.PI/180, c=V.center, k=111320*Math.cos(c[0]*Math.PI/180);
-  const conv = D.sys==='dc' ? ([x,z])=>dcLL(x,z)
-    : ([x,z])=>{ let X=x, Z=z; if(D.sys==='model'){ X=x*Math.cos(t)+z*Math.sin(t); Z=-x*Math.sin(t)+z*Math.cos(t); } return [c[0]-Z/111320, c[1]+X/k]; };
-  return D.paths.map(([n,p,g])=>({name:n, ll:p.map(conv), est:true, gate:g}));
+  if(own.length) return own.map(r=>({name:r.name||'Walking route', ll:r.pts, w:r.pts.map(()=>FLOW_OWN.w), st:r.pts.map(()=>0), gate:r.pts.length-1, gid:'own:'+r.id, n:FLOW_OWN.n, sh:1/own.length, est:false, rid:r.id}));
+  const V=window.__SFC_VENUE(); const t=-(V.rot||0)*Math.PI/180, c=V.center, k=111320*Math.cos(c[0]*Math.PI/180);
+  const conv0=sys=> sys==='dc' ? ([x,z])=>dcLL(x,z)
+    : ([x,z])=>{ let X=x, Z=z; if(sys==='model'){ X=x*Math.cos(t)+z*Math.sin(t); Z=-x*Math.sin(t)+z*Math.cos(t); } return [c[0]-Z/111320, c[1]+X/k]; };
+  const N=FLOW_NET[V.id];
+  if(N){ const conv=conv0(N.sys); return N.paths.map(P=>({name:P.n, src:P.src, ll:P.pts.map(q=>conv(q)), w:P.pts.map(q=>q[2]), st:P.pts.map(q=>q[3]==='s'?1:0), gate:P.pts.findIndex(q=>q[3]==='g'), gid:P.g, n:N.gates[P.g].n, sh:P.sh, wave:!!P.wave, est:true})); }
+  const D=FLOW_DEF[V.id]; if(!D) return []; const conv=conv0(D.sys);
+  // Danie Craven: 4 m brede zandweg/pad, 3 m trap; per ingang 2 poorten met elk 2 controlebanen (schatting)
+  return D.paths.map(([n,p,g])=>({name:n, ll:p.map(conv), w:p.map((q,i)=>i>=g?3:4), st:p.map((q,i)=>i===g?1:0), gate:g, gid:n.replace(/.*Entrance /,'E'), n:4, sh:1/D.paths.length, est:true}));
 }
-function flowSpots(){ // vaste stipjes: zittend op de tribune (During), verzamelen bij de spelerstunnel (After)
-  const V=curVenue(), D=FLOW_DEF[V.id]; if(!D || !D.seats || state.routes.some(r=>r.type==='walking'&&!/^dc07[34]$/.test(r.id))) return [];
-  const crowd=(state.event&&+state.event.visitors)||V.capacity*0.6, n=Math.max(40,Math.min(400,Math.round(crowd/40))), out=[];
+function flowSpots(){ // vaste stipjes: zittend op de tribune (During), verzamelen bij de spelerstunnel (After, Danie Craven)
+  const V=curVenue(); if(state.routes.some(r=>r.type==='walking'&&!/^dc07[34]$/.test(r.id))) return [];
+  const crowd=(state.event&&+state.event.visitors)||V.capacity*0.6, n=Math.max(60,Math.min(600,Math.round(crowd/50))), out=[];
   let k=11; const rn=()=>{ k=(k*9301+49297)%233280; return k/233280; };
+  if(V.id==='dhl' || V.id==='athlone'){ if(curPhase!=='live') return out;
+    const VV=window.__SFC_VENUE(), t=-(VV.rot||0)*Math.PI/180, c=VV.center, kk=111320*Math.cos(c[0]*Math.PI/180);
+    const ll=(x,z)=>{ const X=x*Math.cos(t)+z*Math.sin(t), Z=-x*Math.sin(t)+z*Math.cos(t); return [c[0]-Z/111320, c[1]+X/kk]; };
+    for(const [x,y,z] of (V.id==='dhl'?flowSeatsDHL:flowSeatsAth)(n,rn)) out.push({ll:ll(x,z), y, col:0, g:false});
+    return out; }
+  const D=FLOW_DEF[V.id]; if(!D || !D.seats) return out;
   const box=(B,m,col)=>{ for(let i=0;i<m;){ const x=B.x0+rn()*(B.x1-B.x0), z=B.z0+rn()*(B.z1-B.z0); if((B.skip||[]).some(([a,b])=>z>a&&z<b)) continue; out.push({m:[x,z], ll:dcLL(x,z), llMap:B.mapDx?dcLL(x+B.mapDx,z):null, col, g:!!B.n}); i++; } };
-  if(curPhase==='live') box(D.seats,n,0);
-  if(curPhase==='post' && D.gather) box(D.gather,Math.round(n*D.gather.n),2);
+  if(curPhase==='live') box(D.seats,Math.min(400,n),0);
+  if(curPhase==='post' && D.gather) box(D.gather,Math.round(Math.min(400,n)*D.gather.n),2);
   return out; }
-function flowNote(){ const src=flowSources(), own=src.length && !src[0].est && state.routes.some(r=>r.type==='walking');
-  const how = curPhase==='pre' ? 'Arriving: from car parks and streets to the entrances, queues form at the gates.' : curPhase==='live' ? 'During the match: only a little movement (late arrivals, half-time).' : 'Leaving: from the stands out to car parks and streets, busy at exits and stairs.';
-  const dc=curVenue().id==='danie' && !own;
-  const how2 = dc ? (curPhase==='pre' ? 'Arriving: low-risk match, only the main stand is open. From the big car park and the VIP parking along the path behind the stand to Entrance 1–4; queues form at the gates.' : curPhase==='live' ? 'During the match: supporters seated in the main stand, a few late arrivals.' : 'Leaving: down the four stairs to the big car park and the VIP parking; part of the crowd waits outside at the exit of the players’ tunnel behind the main stand.') : how;
-  return how2+' Indicative only, no real visitor counts. Paths: '+(!src.length?'none for this venue yet.':own?'the walking routes of this plan.':dc?'big car park and VIP parking, then the path behind the main stand (estimate).':'estimated paths to the real entrances.')+' Draw walking routes in Edit to use your own.'; }
-const FLOW={paths:[],dots:[],phase:null,t:0};
+// zitplaatsen op de ringen van het DHL-model (stadion-assen, zie buildDHL: onderring 47/66 n4, middenring 68/87 n3.4, bovenring 79.5/98.5 n2.8)
+function flowSeatsDHL(n,rn){ const se=(a,b,e,th)=>{ const C=Math.cos(th), S=Math.sin(th); return [a*Math.sign(C)*Math.pow(Math.abs(C),2/e), b*Math.sign(S)*Math.pow(Math.abs(S),2/e)]; };
+  const T=[[47,66,4,1.3,24,.8,.42,10],[68,87,3.4,15,11,.85,.55,5],[79.5,98.5,2.8,25.4,22,.82,.6,10]], out=[], wsum=T.reduce((a,q)=>a+q[7],0);
+  for(let i=0;i<n;i++){ let r=rn()*wsum, q=T[0]; for(const x of T){ if(r<x[7]){ q=x; break; } r-=x[7]; }
+    const th=rn()*Math.PI*2, row=Math.floor(rn()*q[4]), a=q[0]+row*q[5]+q[5]*.6, b=q[1]+row*q[5]+q[5]*.6, p=se(a,b,q[2],th);
+    if(q===T[0] && row<10 && [[-32.8,-56.6],[26,-55],[30,56.6],[-33,57]].some(([x,z])=>Math.hypot(p[0]-x,p[1]-z)<9)){ i--; continue; } // tunnels in de hoeken
+    out.push([p[0], q[3]+(row+1)*q[6], p[1]]); }
+  return out; }
+// zitplaatsen op de tribunes van het Athlone-model (zie buildAthlone: west/oost onder+boven, noord, zuid met ronde achterkant)
+function flowSeatsAth(n,rn){ const out=[], S=[
+    [ 'W',18,.85,.45,1.2,0,118,14],[ 'W',18,.95,.6,10.8,18,118,12],[ 'E',18,.85,.45,1.2,0,118,13],[ 'E',18,.95,.6,10.8,18,118,11],[ 'N',26,.9,.42,1.0,0,84,8],[ 'S',48,.95,.4,.8,0,84,22] ], wsum=S.reduce((a,q)=>a+q[7],0);
+  for(let i=0;i<n;i++){ let r=rn()*wsum, q=S[0]; for(const x of S){ if(r<x[7]){ q=x; break; } r-=x[7]; }
+    const [s,rows,rd,rs,y0,x0,len]=q, row=Math.floor(rn()*rows), xl=x0+row*rd+rd*.6, y=y0+row*rs+(s==='S'||s==='N'?0:0)+0.02;
+    let L=len; if(s==='S') L=2*Math.min(42,Math.sqrt(Math.max(0,52*52-(row*0.95)**2)));
+    const zl=(rn()-.5)*(L-3);
+    const p = s==='W'?[-38-xl,-zl] : s==='E'?[38+xl,zl] : s==='N'?[zl,-62-xl] : [-zl,63+xl];
+    out.push([p[0], y, p[1]]); }
+  return out; }
+function flowNote(){ if(!flowOn||!momentOn) return ''; const V=curVenue(), own=FLOW.paths.length && !FLOW.paths[0].est;
+  const how = curPhase==='pre' ? 'Last half hour before kick-off, when about half the crowd arrives.' : curPhase==='live' ? 'Seated crowd and a few late arrivals.' : 'First 20 minutes after the final whistle, when about 75% leaves.';
+  const src = own ? ['the walking routes of this plan (just enough turnstiles assumed at the end of each)'] : FLOW_NET[V.id] ? [...new Set(FLOW.paths.map(p=>p.src).filter(Boolean))] : V.id==='danie' ? ['big car park and VIP parking, along the path behind the main stand to Entrance 1–4'] : [];
+  return `<div class="fl-note">${how} 1 dot ≈ ${FLOW.P} people. ${curPhase==='pre'?`Each turnstile lets about ${FLOW_TPH} people an hour through (ticket and search). `:''}Colour = people per m² (green under 0.7, red over 1.5 or queuing). Estimate, not real counts.</div>`+
+    (src.length?`<details class="fl-src"><summary>Where people come from</summary><ul>${src.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></details>`:''); }
+const FLOW={paths:[],dots:[],phase:null,t:0,P:10,q:{}};
 function flowRebuild(){
-  FLOW.paths=[]; FLOW.dots=[]; FLOW.spots=[]; FLOW.phase=curPhase; if(!flowOn || !momentOn) { flowDrawMap(true); return; }
+  FLOW.paths=[]; FLOW.dots=[]; FLOW.spots=[]; FLOW.q={}; FLOW.t=0; FLOW.phase=curPhase; if(!flowOn || !momentOn) { flowDrawMap(true); return; }
   FLOW.spots=flowSpots();
-  const c=state.config.center;
+  const c=state.config.center, V=curVenue();
   const vis=flowSources().filter(f=>f.est || visible.r_walking!==false);
-  // aantal stipjes: verwachte bezoekers (Event), anders 60% van de capaciteit; 1 stipje ~ 40 mensen, verdeeld naar padlengte
-  const crowd = (state.event&&+state.event.visitors) || curVenue().capacity*0.6;
-  const total = Math.max(60,Math.min(900,crowd/40)) * (curPhase==='pre'?1:curPhase==='post'?1.3:.12);
-  const lens = vis.map(f=>lineLen(f.ll)), sumL = lens.reduce((a,b)=>a+b,0)||1;
-  FLOW.spread = Math.min(3, 0.8 + total/sumL*1.2); // breedte van de stroom in 3D
+  const crowd = (state.event&&+state.event.visitors) || V.capacity*0.6;
+  FLOW.P = Math.max(2,Math.min(30,Math.round(crowd/10000)));
+  // aankomst/vertrek in mensen per seconde (schatting): voor de aftrap de helft in het laatste half uur, na afloop 75% in 20 minuten, tijdens 3% laatkomers
+  const lam = curPhase==='pre' ? .5*crowd/1800 : curPhase==='post' ? .75*crowd/1200 : .03*crowd/1800;
+  const shs = vis.reduce((a,f)=>a+(f.sh||0),0)||1;
   for(const f of vis){
-    let ll=f.ll.slice(); if(curPhase==='post') ll.reverse();
+    let ll=f.ll.slice(), w=f.w.slice(), st=f.st.slice(); const post=curPhase==='post';
+    if(post){ ll.reverse(); w.reverse(); st=st.slice(0,-1).reverse(); st.push(0); } // trapvlag hoort bij het segment, dus bij omkeren één opschuiven
     const en=ll.map(x=>toEN(x,c)), cum=[0]; for(let i=1;i<en.length;i++) cum.push(cum[i-1]+Math.hypot(en[i].e-en[i-1].e,en[i].n-en[i-1].n));
-    const L=cum[cum.length-1]; if(L<5) continue; const pi=FLOW.paths.length;
-    const gS = f.gate!=null ? (curPhase==='post' ? L-cum[f.gate] : cum[f.gate]) : L; // afstand tot de poort langs het pad
-    FLOW.paths.push({name:f.name, ll, en, cum, L, rid:f.rid, gS});
-    const n=Math.max(3,Math.round(total*L/sumL)); FLOW.paths[pi].free=n/L; // stipjes per meter bij vrije doorstroming
-    for(let i=0;i<n;i++) FLOW.dots.push({p:pi, s:Math.random()*L, v:1.1+Math.random()*0.5, d:curPhase==='live'&&Math.random()<.5?-1:1, col:0});
+    const L=cum[cum.length-1]; if(L<5) continue;
+    const nrm=[]; for(let i=0;i<en.length-1;i++){ const dx=en[i+1].e-en[i].e, dy=en[i+1].n-en[i].n, l=Math.hypot(dx,dy)||1; nrm.push([-dy/l,dx/l]); } nrm.push(nrm[nrm.length-1]);
+    const gi = f.gate>=0 ? (post ? ll.length-1-f.gate : f.gate) : -1;
+    // knelpunt: bij aankomst de draaihekken (wachtrij), na afloop staan de poorten open: geen wachtrij, alleen drukte op trappen en straat
+    const qS = !post && gi>=0 ? cum[gi] : null, gw = gi>=0 ? w[gi] : 4;
+    const P={name:f.name, src:f.src, est:f.est, ll, en, cum, L, w, st, nrm, rid:f.rid, qS, gid:f.gid, rate: lam*(f.sh||0)/shs/FLOW.P, wave:f.wave, acc:Math.random(), ph:Math.random()*6.28};
+    if(qS!=null){ let nl=f.n; if(!f.est) nl=Math.max(4,Math.ceil(lam*(f.sh||0)/shs*3600/FLOW_TPH*1.15)); // eigen route: aantal banen onbekend, net genoeg aangenomen
+      const Q=FLOW.q[f.gid]||(FLOW.q[f.gid]={n:nl, w:gw, next:new Array(nl).fill(0)}); P.q=Q; }
+    FLOW.paths.push(P);
   }
+  for(let i=0;i<500;i++) flowSim(3,i<499); // inlopen: 25 minuten simuleren zodat je meteen het normale beeld ziet
+  if(curPhase==='live') FLOW.dots.forEach(d=>{ if(Math.random()<.5) d.d=-1; }); // tijdens de wedstrijd: ook wat heen en weer (rust, toilet)
   flowDrawMap(true);
 }
-// snelheid: bij aankomst een wachtrij bij de poort (laatste 25 m), bij vertrek een flessenhals bij de uitgang (eerste 25 m)
-function flowSpeed(P,s){ if(curPhase==='pre' && s>P.gS-25 && s<=P.gS) return .22+.78*Math.max(0,(P.gS-s-12)/13);
-  if(curPhase==='post' && s<25) return .3+.7*Math.max(0,(s-8)/17); return 1; }
-const FLOW_TS=7; // tijd versneld: 7 s echt = 1 s op het scherm
-function flowStep(dt){
-  if(!FLOW.dots.length) return; dt=Math.min(dt,.1);
-  for(const d of FLOW.dots){ const P=FLOW.paths[d.p]; d.s+=d.d*d.v*flowSpeed(P,d.s)*dt*FLOW_TS;
-    if(d.s>P.L){ d.s=Math.random()*8; } else if(d.s<0){ d.s=P.L-Math.random()*8; } }
-  // drukte: aantal stipjes binnen 6 m op hetzelfde pad
-  const by=FLOW.paths.map(()=>[]); FLOW.dots.forEach(d=>by[d.p].push(d));
-  for(const arr of by){ arr.sort((a,b)=>a.s-b.s); let lo=0, hi=0;
-    for(let i=0;i<arr.length;i++){ const s=arr[i].s; while(arr[lo].s<s-6) lo++; while(hi+1<arr.length && arr[hi+1].s<=s+6) hi++; const n=hi-lo+1, P=FLOW.paths[arr[i].p], r=n/Math.max(1,P.free*12)+(P.free>.8?.5:0); arr[i].col = r>2.2?2:r>1.4?1:0; } } // kleur t.o.v. de normale dichtheid van het pad
+function flowWid(P,s){ let i=1; while(i<P.cum.length-1 && P.cum[i]<s) i++; const f=Math.min(1,Math.max(0,(s-P.cum[i-1])/((P.cum[i]-P.cum[i-1])||1))); return {i, f, w:P.w[i-1]+(P.w[i]-P.w[i-1])*f}; }
+// één simulatiestap van sdt seconden (echte tijd)
+function flowSim(sdt,noRho){
+  const T=(FLOW.t+=sdt), P_=FLOW.P;
+  FLOW.paths.forEach((P,pi)=>{ let r=P.rate*(P.wave?Math.max(0,1+.7*Math.sin(T*2*Math.PI/300+P.ph)):1); // bus/trein: golven van ~5 minuten
+    P.acc+=r*sdt; while(P.acc>=1){ P.acc-=1; if(FLOW.dots.length>2000) break; FLOW.dots.push({p:pi, s:Math.random()*3, u:Math.random()-.5, v:1.34*(.75+.5*Math.random()), d:1, col:0, wt:0}); } });
+  // lopen: vrije snelheid ~1,34 m/s, trap 0,6×, vertraging bij drukte (fundamentaal diagram, vereenvoudigd)
+  for(const d of FLOW.dots){ const P=FLOW.paths[d.p], k=flowWid(P,d.s), stair=P.st[k.i-1], rho=d.rho||0;
+    const v=d.v*(stair?.6:1)*Math.max(.25,1-rho/4), s0=d.s; d.s+=d.d*v*sdt; if(P.qS!=null && !d.ok && d.d>0 && s0<=P.qS && d.s>P.qS) d.s=P.qS; } // niemand loopt zomaar door de draaihekken
+  // wachtrij per poort en per draaihek: wie vooraan staat wacht op een vrij hek, de rest sluit aan op ~2 mensen per m²
+  const groups={};
+  FLOW.dots.forEach(d=>{ const P=FLOW.paths[d.p]; if(P.qS==null||d.d<0) return; const ds=P.qS-d.s; if(ds<-.5||ds>140) return; const Q=P.q, ln=Math.min(Q.n-1,Math.floor((d.u+.5)*Q.n)); const key=P.gid+'|'+ln; (groups[key]||(groups[key]={Q,ln,a:[]})).a.push(d); d.ds=ds; });
+  for(const key in groups){ const G=groups[key], Q=G.Q, sp=P_/(2*Q.w/Q.n); G.a.sort((a,b)=>a.ds-b.ds); let lim=null;
+    let chain=false; // rood = staat echt in de rij: aaneengesloten vanaf het hek
+    for(const d of G.a){ const P=FLOW.paths[d.p]; if(d.ok){ d.wt=0; continue; } let ds=P.qS-d.s, held=false;
+      if(lim==null){ if(ds<=0){ if(Q.next[G.ln]<=T){ Q.next[G.ln]=T+P_*3600/FLOW_TPH; d.ok=1; d.wt=0; continue; } d.s=P.qS; ds=0; held=chain=true; } } // vooraan: door het hek zodra het vrij is
+      else if(ds<lim+sp*.5){ if(ds<lim){ d.s=P.qS-lim; ds=lim; } held=true; } // aansluiten achter de vorige
+      chain=chain&&held; d.wt=chain?1:0; lim=ds+sp; } }
+  FLOW.dots=FLOW.dots.filter(d=>{ const P=FLOW.paths[d.p]; if(d.s>P.L) return false; if(d.s<0){ if(d.d<0){ d.d=1; d.s=0; } } return true; });
+  // drukte per stipje: alle stipjes binnen 3 m (ook van andere paden over dezelfde straat) → mensen per m² (Fruin), oppervlak begrensd door de padbreedte
+  if(noRho) return;
+  const H=new Map(), cell=3, R2=9, pos=FLOW.dots.map(d=>flowEN(d));
+  pos.forEach((p,i)=>{ const k=Math.floor(p[0]/cell)*65536+Math.floor(p[1]/cell); let a=H.get(k); if(!a) H.set(k,a=[]); a.push(i); });
+  FLOW.dots.forEach((d,i)=>{ const p=pos[i], cx=Math.floor(p[0]/cell), cy=Math.floor(p[1]/cell); let n=0;
+    for(let x=cx-1;x<=cx+1;x++) for(let y=cy-1;y<=cy+1;y++){ const a=H.get(x*65536+y); if(a) for(const j of a){ const q=pos[j], dx=q[0]-p[0], dy=q[1]-p[1]; if(dx*dx+dy*dy<R2) n++; } }
+    const w=flowWid(FLOW.paths[d.p],d.s).w, rho=n*P_/(6*Math.min(6,Math.max(1.5,w*.9)));
+    d.rho=rho; d.col = d.wt||rho>1.5?2:rho>.7?1:0; });
 }
-function flowPos(d){ const P=FLOW.paths[d.p]; let i=1; while(i<P.cum.length-1 && P.cum[i]<d.s) i++;
-  const a=P.ll[i-1], b=P.ll[i], f=Math.min(1,Math.max(0,(d.s-P.cum[i-1])/((P.cum[i]-P.cum[i-1])||1))); return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]; }
-window.__SFC_FLOW = { get:()=>FLOW, on:()=>flowOn&&momentOn, step:flowStep };
+let flowRhoT=0;
+function flowStep(dt){ if(!FLOW.paths.length) return; flowRhoT+=dt; const rho=flowRhoT>.25; if(rho) flowRhoT=0; dt=Math.min(dt,.1)*FLOW_TS; while(dt>0){ const h=Math.min(dt,.5); dt-=h; flowSim(h,!(rho&&dt<=0)); } } // drukte 4× per seconde herberekenen is genoeg
+// positie in de breedte: midden van het pad + loodrecht u × breedte (ieder stipje houdt zijn eigen baan)
+function flowEN(d){ const P=FLOW.paths[d.p], k=flowWid(P,Math.max(0,Math.min(P.L,d.s))), a=P.en[k.i-1], b=P.en[k.i], n=P.nrm[k.i-1], off=d.u*k.w*.9;
+  return [a.e+(b.e-a.e)*k.f+n[0]*off, a.n+(b.n-a.n)*k.f+n[1]*off]; }
+function flowPos(d){ const c=state.config.center, [e,n]=flowEN(d), k=111320*Math.cos(c[0]*Math.PI/180); return [c[0]+n/111320, c[1]+e/k]; }
+// punt op pad p op afstand s met zijwaartse verschuiving off (m), als [lat,lng] (voor de 3D-weergave)
+function flowLL(p,s,off){ const P=FLOW.paths[p], c=state.config.center, k=flowWid(P,Math.max(0,Math.min(P.L,s))), a=P.en[k.i-1], b=P.en[k.i], n=P.nrm[k.i-1], kk=111320*Math.cos(c[0]*Math.PI/180);
+  const e=a.e+(b.e-a.e)*k.f+n[0]*off, nn=a.n+(b.n-a.n)*k.f+n[1]*off; return [c[0]+nn/111320, c[1]+e/kk]; }
+window.__SFC_FLOW = { get:()=>FLOW, on:()=>flowOn&&momentOn, step:flowStep, ll:flowLL, w:(p,s)=>flowWid(FLOW.paths[p],s).w, stair:(p,s)=>{ const P=FLOW.paths[p], k=flowWid(P,s); return !!(P.st[k.i-1]||(k.f<.02&&P.st[k.i-2])||(k.f>.98&&P.st[k.i])); } };
 const FLOW_COL=['#2fb36b','#f0a020','#e0362c'];
 map.createPane('flow').style.zIndex=450; map.getPane('flow').classList.add('leaflet-flow-pane');
 const flowCv=document.createElement('canvas'); map.getPane('flow').appendChild(flowCv);
@@ -1954,14 +2057,14 @@ function flowDrawMap(force){
   L.DomUtil.setPosition(flowCv, map.containerPointToLayerPoint([0,0]));
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,sz.x,sz.y);
   if(!flowOn || !momentOn || !(FLOW.dots.length||FLOW.spots.length)) return;
-  const r=Math.max(2,Math.min(4.2,1.7*Math.pow(2,map.getZoom()-17)));
+  const r=Math.max(1.6,Math.min(3.6,1.4*Math.pow(2,map.getZoom()-17)));
   for(let c=0;c<3;c++){ ctx.fillStyle=FLOW_COL[c]; ctx.beginPath();
     for(const d of FLOW.dots){ if(d.col!==c) continue; const pt=map.latLngToContainerPoint(flowPos(d)); ctx.moveTo(pt.x+r,pt.y); ctx.arc(pt.x,pt.y,r,0,Math.PI*2); }
     for(const d of FLOW.spots){ if(d.col!==c) continue; const pt=map.latLngToContainerPoint(d.llMap||d.ll); ctx.moveTo(pt.x+r,pt.y); ctx.arc(pt.x,pt.y,r,0,Math.PI*2); }
     ctx.fill(); }
 }
 function flowLoop(ts){ flowRAF=requestAnimationFrame(flowLoop); const dt=flowLast?(ts-flowLast)/1000:0; flowLast=ts;
-  if(view!=='map' || document.hidden || !flowOn || !momentOn || !FLOW.dots.length) return; flowStep(dt); flowDrawMap(); }
+  if(view!=='map' || document.hidden || !flowOn || !momentOn || !FLOW.paths.length) return; flowStep(dt); flowDrawMap(); }
 // paden in 3D volgen het looppad, niet de boomkruinen: zie flowGround in de 3D-code
 requestAnimationFrame(flowLoop);
 map.on('zoomend moveend resize',()=>flowDrawMap(true));
@@ -5311,34 +5414,37 @@ function flowHits(x,z){ const objs=[stadium,scenery].filter(Boolean); if(!objs.l
   const ys=[0]; for(const h of rc.intersectObjects(objs,true)){ if(h.object.isSprite||h.object.isLine||h.object.isInstancedMesh) continue; const m=h.object.material; if(m&&!Array.isArray(m)&&m.transparent&&m.opacity<0.5) continue;
     let vis=true; for(let o=h.object;o;o=o.parent){ if(o.visible===false||o===window.__SFC_SAFE3D){ vis=false; break; } } if(vis && h.point.y<14) ys.push(h.point.y); }
   ys.sort((a,b)=>b-a); return ys; }
+const FLOW_MAX=2000;
 function buildFlow3D(){
   if(flowMesh){ scene.remove(flowMesh); flowMesh.geometry.dispose(); flowMesh=null; } flowW=[];
-  const F=window.__SFC_FLOW; if(!F || !F.on()) return; const FL=F.get(); const NS=(FL.spots||[]).length; if(!FL.dots.length && !NS) return;
+  const F=window.__SFC_FLOW; if(!F || !F.on()) return; const FL=F.get(); const NS=(FL.spots||[]).length; if(!FL.paths.length && !NS) return;
   if(stadium) stadium.updateMatrixWorld(true);
-  for(const P of FL.paths){ // pad in de wereld, elke ~2 m een punt met de hoogte van het oppervlak
-    const W=P.ll.map(ll=>llToWorld(ll)), pts=[], fr=[];
-    for(let i=1;i<W.length;i++){ const f0=P.cum[i-1]/P.L, f1=P.cum[i]/P.L, n=Math.max(1,Math.ceil(W[i-1].distanceTo(W[i])/2));
-      for(let k=(i===1?0:1);k<=n;k++){ const v=W[i-1].clone().lerp(W[i],k/n); v.y=flowGround(v.x,v.z,pts.length?pts[pts.length-1].y:null); pts.push(v); fr.push(f0+(f1-f0)*k/n); } }
-    flowW.push({pts,fr}); }
-  flowS=(FL.spots||[]).map(sp=>{ const v=llToWorld(sp.ll); v.y=sp.g?flowGround(v.x,v.z,null):markerGround(v.x,v.z); return v; }); // verzamelaars op straatniveau, niet op de overkapping
+  FL.paths.forEach((P,pi)=>{ // elke 2 m langs het pad: midden (met hoogte van het looppad) en de zijwaartse richting per meter in de wereld
+    const n=Math.max(1,Math.ceil(P.L/2)), C=[], S=[]; let py=null;
+    for(let k=0;k<=n;k++){ const s=P.L*k/n, c=llToWorld(F.ll(pi,s,0)), r=llToWorld(F.ll(pi,s,1)); let y=flowGround(c.x,c.z,py);
+      if(py!=null && Math.abs(y-py)>.5 && !F.stair(pi,s)) y=py; // geen sprongen buiten trappen: niet over auto's, randjes of muurtjes klimmen
+      c.y=py=y; C.push(c); S.push(r.sub(c).setY(0)); }
+    flowW.push({C,S,n}); });
+  flowS=(FL.spots||[]).map(sp=>{ const v=llToWorld(sp.ll); v.y=sp.y!=null?sp.y:sp.g?flowGround(v.x,v.z,null):markerGround(v.x,v.z); return v; }); // zitplaatsen: hoogte van de rij; verzamelaars op straatniveau
   const geo=new THREE.CylinderGeometry(0.5,0.5,1.9,7); geo.translate(0,0.95,0);
-  flowMesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xffffff}),FL.dots.length+NS);
+  flowMesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xffffff}),FLOW_MAX+NS);
   flowMesh.frustumCulled=false; flowMesh.castShadow=false; flowMesh.receiveShadow=false;
-  const c=new THREE.Color(); for(let i=0;i<FL.dots.length+NS;i++) flowMesh.setColorAt(i,c.set('#2fb36b'));
+  const c=new THREE.Color(); for(let i=0;i<FLOW_MAX+NS;i++) flowMesh.setColorAt(i,c.set('#2fb36b'));
   scene.add(flowMesh); updateFlow3D(0);
 }
 const FLC=['#2fb36b','#f0a020','#e0362c'].map(h=>new THREE.Color(h)), flowO=new THREE.Object3D();
 function updateFlow3D(dt){
-  if(!flowMesh) return; const F=window.__SFC_FLOW, FL=F.get(); if(FL.dots.length+(FL.spots||[]).length!==flowMesh.count){ buildFlow3D(); return; }
+  if(!flowMesh) return; const F=window.__SFC_FLOW, FL=F.get(); if(FL.paths.length!==flowW.length || (FL.spots||[]).length!==flowS.length){ buildFlow3D(); return; }
   if(dt) F.step(dt); flowT+=dt;
-  const nd=FL.dots.length; (FL.spots||[]).forEach((sp,j)=>{ const v=flowS[j]; if(!v) return; const w=sp.g?Math.sin(flowT*3+j)*0.25:0; // verzamelaars bewegen een beetje
-    flowO.position.set(v.x+w,v.y,v.z+w*0.6); flowO.scale.set(1,sp.g?1:0.62,1); flowO.updateMatrix(); flowMesh.setMatrixAt(nd+j,flowO.matrix); flowMesh.setColorAt(nd+j,FLC[sp.col]); });
+  const nd=Math.min(FLOW_MAX,FL.dots.length); let j=0;
   flowO.scale.set(1,1,1);
-  FL.dots.forEach((d,i)=>{ const W=flowW[d.p]; if(!W||!W.pts.length) return; const f=d.s/FL.paths[d.p].L; let j=1; while(j<W.fr.length-1 && W.fr[j]<f) j++;
-    const a=W.pts[j-1], b=W.pts[j]||a, t=Math.min(1,Math.max(0,(f-W.fr[j-1])/((W.fr[j]-W.fr[j-1])||1)));
-    flowO.position.set(a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t, a.z+(b.z-a.z)*t); const sp=(FL.spread||1)*2; flowO.position.x+=(((i*7919)%11)/11-.5)*sp; flowO.position.z+=(((i*104729)%13)/13-.5)*sp; // beetje naast elkaar
-    flowO.updateMatrix(); flowMesh.setMatrixAt(i,flowO.matrix); flowMesh.setColorAt(i,FLC[d.col]); });
-  flowMesh.instanceMatrix.needsUpdate=true; if(flowMesh.instanceColor) flowMesh.instanceColor.needsUpdate=true;
+  for(let i=0;i<nd;i++){ const d=FL.dots[i], W=flowW[d.p]; if(!W) continue; const P=FL.paths[d.p], f=Math.max(0,Math.min(1,d.s/P.L))*W.n, k=Math.min(W.n-1,Math.floor(f)), t=f-k, a=W.C[k], b=W.C[k+1]||a, sa=W.S[k];
+    const off=d.u*F.w(d.p,d.s)*.9;
+    flowO.position.set(a.x+(b.x-a.x)*t+sa.x*off, a.y+(b.y-a.y)*t, a.z+(b.z-a.z)*t+sa.z*off);
+    flowO.updateMatrix(); flowMesh.setMatrixAt(j,flowO.matrix); flowMesh.setColorAt(j,FLC[d.col]); j++; }
+  (FL.spots||[]).forEach((sp,q)=>{ const v=flowS[q]; if(!v) return; const w=sp.g?Math.sin(flowT*3+q)*0.25:0; // verzamelaars bewegen een beetje
+    flowO.position.set(v.x+w,v.y,v.z+w*0.6); flowO.scale.set(1,sp.g?1:0.62,1); flowO.updateMatrix(); flowMesh.setMatrixAt(j,flowO.matrix); flowMesh.setColorAt(j,FLC[sp.col]); j++; });
+  flowMesh.count=j; flowMesh.instanceMatrix.needsUpdate=true; if(flowMesh.instanceColor) flowMesh.instanceColor.needsUpdate=true;
 }
 
 function init(el){
