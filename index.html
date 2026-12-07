@@ -897,6 +897,9 @@ table.zt tr.z:hover td{background:#faf3ea}
 .v3cmp .nd i{position:absolute;left:50%;top:18px;margin-left:-6px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:16px solid var(--maroon)}
 .v3help{position:absolute;bottom:12px;left:12px;z-index:5;background:rgba(75,7,32,.88);color:#fff;font-size:12px;padding:8px 12px;border-radius:8px;line-height:1.5;max-width:440px}
 .v3help b{color:var(--gold-l)}
+.v3load{position:absolute;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:12px;background:#cfe0ee;color:var(--maroon);font-weight:600}
+.v3load i{width:34px;height:34px;border-radius:50%;border:4px solid rgba(110,12,44,.2);border-top-color:var(--maroon);animation:v3spin .8s linear infinite}
+@keyframes v3spin{to{transform:rotate(360deg)}}
 .v3err{position:absolute;inset:0;display:grid;place-items:center;color:var(--maroon);font-weight:600;text-align:center;padding:30px}
 
 /* start menu */
@@ -2178,7 +2181,10 @@ function setView(v){
   updateBanner(); renderLayers();
   if(v==='map'){ map.invalidateSize(); window.Stadium3D && window.Stadium3D.pause(); }
   else {
-    if(window.Stadium3D) window.Stadium3D.show($('#three'), state, visible, id=>select('item',id));
+    if(window.Stadium3D){ const th=$('#three'), go=()=>{ if(view!=='3d') return; window.Stadium3D.show(th, state, visible, id=>select('item',id)); const l=th.querySelector('.v3load'); if(l) l.remove(); };
+      // eerste keer 3D: het stadion bouwen duurt op een telefoon een paar seconden; eerst 'laden' tonen zodat het niet vastgelopen lijkt
+      if(!th.querySelector('canvas')){ if(!th.querySelector('.v3load')) th.insertAdjacentHTML('beforeend','<div class="v3load"><i></i>Building the 3D stadium…</div>'); requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(go,0))); }
+      else go(); }
     else $('#three').innerHTML='<div class="v3err">3D view is loading… Check your internet connection if this persists.</div>';
   }
 }
@@ -5094,9 +5100,38 @@ function llToWorld(ll){ const V=window.__SFC_VENUE();
 // hoogte van het oppervlak onder een marker (tribune, omloop, heuvel), niet op een dak: hoogste zichtbare vlak onder 12 m
 // hoogtes onthouden: raycasts tegen het hele model zijn duur; zelfde punt + zelfde model = zelfde antwoord (switchen Before/During/After en kaart/3D gaat dan vlot)
 const gCache=new Map(); let gSig='';
-function gMemo(kind,x,z,fn){ if(typeof edit3D!=='undefined' && edit3D) return fn(); const sig=(stadium?stadium.uuid+stadium.rotation.y:'')+'|'+(scenery?scenery.uuid:''); if(sig!==gSig){ gSig=sig; gCache.clear(); }
+function gSigCheck(){ const sig=(stadium?stadium.uuid+stadium.rotation.y:'')+'|'+(scenery?scenery.uuid:''); if(sig!==gSig){ gSig=sig; gCache.clear(); vGrid=null; } }
+function gMemo(kind,x,z,fn){ if(typeof edit3D!=='undefined' && edit3D) return fn(); gSigCheck();
   const k=kind+(Math.round(x*20))+','+(Math.round(z*20)); let v=gCache.get(k); if(v===undefined){ v=fn(); if(gCache.size>60000) gCache.clear(); gCache.set(k,v); } return v; }
-function markerGround(x,z){ return gMemo('m',x,z,()=>markerGround0(x,z)); }
+// snelle verticale stralen (Jurre 7 dec: haperen bij Map/3D wisselen met Match moment aan op telefoon): alle naar-boven-gerichte driehoeken
+// van stadion+omgeving één keer in een raster van 4 m; een hoogte opzoeken is dan alleen de driehoeken in één vak testen i.p.v. het hele model
+let vGrid=null; const VG=4;
+function vGridBuild(){ const objs=[stadium,scenery].filter(Boolean); const tri=[], cells=new Map(); let nt=0;
+  const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(), la=new THREE.Vector3(), lb=new THREE.Vector3(), lc=new THREE.Vector3(), dL=new THREE.Vector3(), n=new THREE.Vector3(), e1=new THREE.Vector3(), e2=new THREE.Vector3(), IM=new THREE.Matrix4();
+  for(const root of objs){ root.updateMatrixWorld(true); root.traverse(o=>{
+    if(!o.isMesh||o.isInstancedMesh||o.isSprite) return; for(let q=o;q;q=q.parent){ if(q.visible===false||q===window.__SFC_SAFE3D) return; }
+    const g=o.geometry, P=g&&g.attributes.position; if(!P) return; const I=g.index, M=o.matrixWorld, arr=Array.isArray(o.material);
+    dL.set(0,-1,0).transformDirection(IM.copy(M).invert());
+    const grs=arr&&g.groups.length?g.groups:[{start:0,count:I?I.count:P.count,materialIndex:0}];
+    for(const gr of grs){ const mat=arr?o.material[gr.materialIndex]:o.material; if(!mat) continue; const thin=!arr&&mat.transparent&&mat.opacity<0.5, side=mat.side;
+      const end=Math.min(I?I.count:P.count,gr.start+gr.count);
+      for(let t=gr.start;t+2<end;t+=3){ const i0=I?I.getX(t):t, i1=I?I.getX(t+1):t+1, i2=I?I.getX(t+2):t+2;
+        la.fromBufferAttribute(P,i0); lb.fromBufferAttribute(P,i1); lc.fromBufferAttribute(P,i2);
+        n.crossVectors(e1.subVectors(lc,lb),e2.subVectors(la,lb)); const front=n.dot(dL)<0; // zelfde zijde-regel als three.js raycast
+        if(side===THREE.FrontSide&&!front || side===THREE.BackSide&&front) continue;
+        a.copy(la).applyMatrix4(M); b.copy(lb).applyMatrix4(M); c.copy(lc).applyMatrix4(M);
+        if(Math.min(a.y,b.y,c.y)>=14) continue; const ar=(b.x-a.x)*(c.z-a.z)-(c.x-a.x)*(b.z-a.z); if(Math.abs(ar)<1e-7) continue; // verticaal vlak: geen hoogte
+        const x0=Math.floor(Math.min(a.x,b.x,c.x)/VG), x1=Math.floor(Math.max(a.x,b.x,c.x)/VG), z0=Math.floor(Math.min(a.z,b.z,c.z)/VG), z1=Math.floor(Math.max(a.z,b.z,c.z)/VG);
+        if((x1-x0+1)*(z1-z0+1)>2500) continue; tri.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,thin?1:0);
+        for(let i=x0;i<=x1;i++) for(let j=z0;j<=z1;j++){ const k=i*100003+j; let L=cells.get(k); if(!L) cells.set(k,L=[]); L.push(nt); } nt++; } } }); }
+  vGrid={T:new Float32Array(tri),cells}; }
+// alle hoogtes onder (x,z) (hoog naar laag); thin = ook (bijna) doorzichtige vlakken meetellen
+function vHits(x,z,thin){ gSigCheck(); if(!vGrid) vGridBuild(); const L=vGrid.cells.get(Math.floor(x/VG)*100003+Math.floor(z/VG)), T=vGrid.T, out=[]; if(!L) return out;
+  for(const t of L){ const o=t*10; if(T[o+9]&&!thin) continue; const ax=T[o],ay=T[o+1],az=T[o+2],bx=T[o+3],by=T[o+4],bz=T[o+5],cx=T[o+6],cy=T[o+7],cz=T[o+8];
+    const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz); const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d, v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d, w=1-u-v;
+    if(u<-1e-6||v<-1e-6||w<-1e-6) continue; const y=u*ay+v*by+w*cy; if(y<=60&&y>=-20) out.push(y); }
+  return out.sort((p,q)=>q-p); }
+function markerGround(x,z){ return gMemo('m',x,z,()=>edit3D?markerGround0(x,z):(()=>{ for(const y of vHits(x,z)) if(y<=12) return Math.max(0,y); return 0; })()); }
 function markerGround0(x,z){ const objs=[stadium,scenery].filter(Boolean); if(!objs.length) return 0; const rc=new THREE.Raycaster(new THREE.Vector3(x,60,z),new THREE.Vector3(0,-1,0),0,80); rc.camera=camera;
   const ok=h=>{ if(h.point.y>12||h.object.isSprite||h.object.isLine||h.object.isInstancedMesh) return false; const m=h.object.material; if(m&&!Array.isArray(m)&&m.transparent&&m.opacity<0.5) return false; for(let o=h.object;o;o=o.parent){ if(o.visible===false||o===window.__SFC_SAFE3D) return false; } return true; };
   const hit=rc.intersectObjects(objs,true).find(ok); return hit?Math.max(0,hit.point.y):0; }
@@ -5176,7 +5211,7 @@ function buildMarkers(){
 // mensenstroom in 3D: één InstancedMesh met kleine figuurtjes, posities en kleuren per frame (geen schaduw, dus snel)
 let flowMesh=null, flowW=[], flowS=[], flowT=0;
 // hoogte voor een looppad: het hoogste vlak dat aansluit op het vorige punt (max 1,5 m hoger), zodat stipjes niet over boomkruinen of daken lopen
-function flowGround(x,z,prev){ const ys=gMemo('f',x,z,()=>flowHits(x,z)); if(!ys) return 0;
+function flowGround(x,z,prev){ const ys=gMemo('f',x,z,()=>edit3D||!(stadium||scenery)?flowHits(x,z):[...vHits(x,z).filter(y=>y<14),0].sort((p,q)=>q-p)); if(!ys) return 0;
   if(prev==null){ const lo=ys.filter(y=>y<2.5); return lo.length?Math.min(...lo):0; }
   for(const y of ys) if(y<=prev+1.5) return y; return ys[ys.length-1]; }
 function flowHits(x,z){ const objs=[stadium,scenery].filter(Boolean); if(!objs.length) return null;
@@ -5421,12 +5456,15 @@ function loop(){
 
 window.Stadium3D_view=(p,q)=>{ if(!inited) return 'not loaded'; walk=false; controls.enabled=true; camera.position.copy(toWorld(...p)); controls.target.copy(toWorld(...q)); controls.update(); return 'ok'; };
 window.Stadium3D={
-  show(el,state,visible,pick){ curState=state; curVisible=visible; onPick=pick; if(!inited) init(el); buildMarkers(); resize(); if(!running){running=true; clock.getDelta(); loop();} },
+  show(el,state,visible,pick){ curState=state; curVisible=visible; onPick=pick; if(!inited) init(el);
+    // terug naar 3D zonder wijzigingen: markers/routes/mensenstroom niet opnieuw opbouwen (scheelt een hapering bij Map/3D wisselen)
+    let sig=''; try{ const F=window.__SFC_FLOW; sig=JSON.stringify([state.items,state.routes,state.zones,visible,window.__SFC_PHASE&&window.__SFC_PHASE(),F&&F.on(),highlightId,window.__SFC_VENUE().id,stadium&&stadium.uuid]); }catch(e){ sig=''; }
+    if(!sig || sig!==this._sig || !markerGroup){ buildMarkers(); this._sig=sig; } resize(); if(!running){running=true; clock.getDelta(); loop();} },
   pause(){ running=false; },
-  refresh(state,visible){ curState=state; curVisible=visible; if(inited) buildMarkers(); },
-  highlight(id){ highlightId=id; if(inited) buildMarkers(); },
+  refresh(state,visible){ curState=state; curVisible=visible; this._sig=''; if(inited) buildMarkers(); },
+  highlight(id){ highlightId=id; this._sig=''; if(inited) buildMarkers(); },
   focus(id){
-    highlightId=id; buildMarkers(); const it=curState.items.find(i=>i.id===id); if(!it) return;
+    highlightId=id; this._sig=''; buildMarkers(); const it=curState.items.find(i=>i.id===id); if(!it) return;
     const p=llToWorld((window.__SFC_POS||(i=>i.ll))(it)); const back=p.clone().setY(0).normalize().multiplyScalar(28); if(back.lengthSq()===0) back.set(0,0,28);
     walk=false; controls.enabled=true; camera.position.set(p.x+back.x, 22, p.z+back.z); controls.target.set(p.x,3,p.z); controls.update();
     container.querySelectorAll('.v3bar button').forEach(b=>b.classList.remove('on'));
