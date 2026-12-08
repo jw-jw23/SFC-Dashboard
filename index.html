@@ -4934,7 +4934,7 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
   { const rdM=new THREE.MeshStandardMaterial({color:0xa09d96,roughness:1,side:dbl}), conc=new THREE.MeshStandardMaterial({color:0xb8b3a9,roughness:1,side:dbl}), asf=new THREE.MeshStandardMaterial({color:0x4f5254,roughness:1,side:dbl}),
       brick=new THREE.MeshStandardMaterial({color:0xa4614f,roughness:1,side:dbl}), fiets=new THREE.MeshStandardMaterial({color:0xc9c2b4,roughness:1,side:dbl}), droog=new THREE.MeshStandardMaterial({color:0x9a9366,roughness:1,side:dbl}), stoep=new THREE.MeshStandardMaterial({color:0xb98f80,roughness:1,side:dbl});
     const strip=(c,w,y,m)=>{ const Lf=[],Rr=[]; c.forEach((p,i)=>{ const a=c[Math.max(0,i-1)], b=c[Math.min(c.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], k=Math.hypot(dx,dz)||1, nx=-dz/k*w/2, nz=dx/k*w/2; Lf.push([p[0]+nx,p[1]+nz]); Rr.push([p[0]-nx,p[1]-nz]); }); poly([...Lf,...Rr.reverse()],y,m); };
-    poly([[-232,-157],[-105,-157],[-105,-110],[-113,-107],[-125,-93],[-138,-84],[-155,-80],[-172,-83],[-181,-91],[-203,-128.5],[-205,-132],[-215,-141],[-222,-150]],0.02,droog); // droog grasland met struiken tussen de wegen
+    /* droog grasland NW: nu de luchtfoto (8 dec) */
     strip(ringNW,8,0.045,rdM); // ringweg langs de bocht (luchtfoto: 8 m, met voetpad en plantstrook)
     poly([[-217,-124.5],[-205.5,-132],[-203,-128.5],[-181,-91],[-174,-85],[-180,-80],[-188,-77.5]],0.046,rdM); // dienstweg langs het lange witte gebouw (ca. 10 m)
     poly([[-268,-161],[-236,-161],[-229,-157],[-222,-150],[-215,-141],[-206,-132.5],[-217.5,-125],[-225,-133],[-234,-141],[-244,-145.5],[-268,-145.5]],0.047,conc); // betonweg poort D -> Fritz Sonnenberg Rd
@@ -4990,7 +4990,7 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
     vTreesD(sc,TE,0.8); }
   // Fort Wynyard (NO van het oostplein, uitgebreid 6 dec 2026; Esri-luchtfoto z20): historisch fort met ronde geschutsopstellingen, een asfaltterrein, lage gebouwtjes en zandpaden in droog grasland. Vormen en hoogtes zijn schattingen
   { const asf2=new THREE.MeshStandardMaterial({color:0x56595b,roughness:1,side:dbl}), zand=new THREE.MeshStandardMaterial({color:0xc9b48e,roughness:1,side:dbl}), drg=new THREE.MeshStandardMaterial({color:0x9a9366,roughness:1,side:dbl}), betonF=new THREE.MeshStandardMaterial({color:0xd4d0c6,roughness:.95}), dakF=new THREE.MeshStandardMaterial({color:0x8d9196,roughness:.7}), witF=new THREE.MeshStandardMaterial({color:0xe8e6e0,roughness:.8});
-    poly([[200,-100],[270,-75],[305,-20],[310,50],[290,110],[250,60],[230,40],[206,14],[196,10],[160,-30],[150,-60]],0.015,drg);
+    /* droog-grasvlak weg (8 dec): de luchtfoto eronder toont het echte grasland */
     poly([[222,-30],[240,-30],[262,-10],[282,5],[292,35],[285,48],[262,40],[240,22],[222,5]],0.04,asf2);
     const pad=(pts,w)=>{ for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], len=Math.hypot(b[0]-a[0],b[1]-a[1]), dx=(b[0]-a[0])/len, dz=(b[1]-a[1])/len, nx=-dz*w/2, nz=dx*w/2; poly([[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz]],0.03,zand); } };
     pad([[205,-95],[225,-78],[245,-62],[258,-58]],3); pad([[258,-58],[272,-35],[290,-9]],3); pad([[232,-30],[245,-45],[258,-58]],2.5); pad([[290,-9],[296,8],[295,22]],2.5);
@@ -5127,6 +5127,7 @@ function buildDHL(group){
   vAds(group,38,57.2);
   { const pM=new THREE.MeshStandardMaterial({color:0xbfd4e2,transparent:true,opacity:.55,roughness:.1}), sM=new THREE.MeshStandardMaterial({color:0x2a2a2a});
     for(const z of [-9,9]){ vBox(group,-39.5,0.6,z,2.2,1.2,11,sM); const r=vBox(group,-39.3,2.1,z,2.8,0.12,12,pM); r.rotation.z=0.12; vBox(group,-40.6,1.1,z,0.15,2.2,12,pM); } }
+  seRing(group,seE(44,71,4),0.02,seE(132,147,2.3),0.02,new THREE.MeshStandardMaterial({color:0x8e8a83,roughness:1,side:dbl}),384); /* betonvloer Level 00 onder de ring (8 dec: daar scheen de luchtfoto door) */
   const conc2=new THREE.MeshStandardMaterial({color:0xd6d2ca,roughness:.85,side:dbl}), tunM=new THREE.MeshStandardMaterial({color:0x111214,roughness:1}), floorM=new THREE.MeshStandardMaterial({color:0x9c988f,roughness:1});
   // --- onderring (Level 00–02): 28 rijen, gangpaden van de plattegrond, vier keggen voor vrachtwagens (Gate 05/12/21/28 op de stadionkaart), spelerstunnel west ---
   const zPh=(z,R,east)=>{ let lo=east?-1.25:Math.PI-1.25, hi=east?1.25:Math.PI+1.25; const f=p=>R(p)*Math.sin(p)-z, s=east?1:-1; for(let k=0;k<40;k++){ const m=(lo+hi)/2; if(f(m)*s>0) hi=m; else lo=m; } return (lo+hi)/2; };
@@ -5160,7 +5161,7 @@ function buildDHL(group){
   dhlTier(group,{F:G.F2,d:G.D2,N:G.N2,maxN:40,y0:G.Y2,rs:G.RS2,cuts:cuts2,soffit:0.6,back:1.1,K:720,soffitGap:ph=>G.VOM.some(v=>aD(ph,v)*G.F2(ph)*1.12<G.VW/2+0.2)?[vI0,vI1]:null});
   // voorkant tweede ring: LED-lint met gele DHL-banden (foto's 2021+)
   { const tx=canvasTex(512,48,g=>{ g.fillStyle='#0c0d0f'; g.fillRect(0,0,512,48); g.fillStyle='#ffcc00'; g.fillRect(0,0,256,48); g.fillStyle='#d40511'; g.font='italic bold 38px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',128,26); g.fillStyle='#ffcc00'; g.font='bold 22px Arial,Helvetica,sans-serif'; g.fillText('DHL STADIUM',384,25); });
-    tx.wrapS=THREE.RepeatWrapping; dhlBand(group,ph=>G.F2(ph)-0.02,ph=>G.F2(ph)-0.02,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.35,roughness:.5,side:dbl}),{K:512,rep:48}); }
+    tx.wrapS=THREE.RepeatWrapping; dhlBand(group,ph=>G.F2(ph)-0.02,ph=>G.F2(ph)-0.02,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.35,roughness:.5,side:dbl}),{K:512,rep:48}); dhlBand(group,ph=>G.F2(ph)+0.06,ph=>G.F2(ph)+0.06,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({color:0x2c2f33,roughness:.8,side:dbl}),{K:512}); } /* achterkant LED-band donker (8 dec: van achteren las je gespiegelde tekst) */
   // trappenhuizen in de tweede ring (kopse kanten): trap vanaf de omloop op Level 02 naar een vomitorium halverwege de ring.
   // 360-foto blok 226 (2010): open voorstuk met schuine wangen en borstwering, daarachter een latei met een rond donkergrijs nummerbord; rijen lopen over de trap door
   const MIDA=[[925,197],[1002,249],[1043,310],[1065,370],[1072,450],[1072,519],[1065,584],[1041,659],[1000,718],[931,763],[852,776],[770,776],[692,776],[606,776],[527,776],[446,776],[362,761],[298,721],[252,658],[231,593],[229,523],[230,453],[232,377],[251,313],[298,246],[370,203]].map(p=>{ const q=BM(...p); return Math.atan2(q[1],q[0]); }); // blokken 204–229 (stadionkaart)
@@ -5240,6 +5241,7 @@ function buildDHL(group){
     for(let k=1;k<8;k++){ const f=k/8, [a2,b2]=Rf(f); seRing(group,seE(a2-0.22,b2-0.22,2.2),t=>yf(t,f),seE(a2+0.22,b2+0.22,2.2),t=>yf(t,f),wM,256,false); }
     for(let i=0;i<144;i++){ const t=i/144*Math.PI*2, a2=R1(t), c2=R2(t); vBeam(group,[a2[0],yf(t,0),a2[1]],[c2[0],yf(t,1),c2[1]],0.22,0.45,wM); } }
   { const tx=canvasTex(512,64,g=>{ g.fillStyle='#ffcc00'; g.fillRect(0,0,512,64); g.fillStyle='#d40511'; g.font='italic bold 50px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',256,34); }); tx.wrapS=THREE.RepeatWrapping; tx.repeat.set(18,1);
+    seRing(group,seE(59.3,70.3,2.2),t=>HR(t)-3.0,seE(59.3,70.3,2.2),t=>HR(t)+0.4,white,256,false); /* achterkant gele band: wit staal, geen gespiegelde logo's */
     seRing(group,R2,t=>HR(t)-2.6,R2,t=>HR(t)+0.4,new THREE.MeshStandardMaterial({map:tx,roughness:.6,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.45,side:dbl}),256,false);
     const lt=canvasTex(256,16,g=>{ g.fillStyle='#3a3a3a'; g.fillRect(0,0,256,16); g.fillStyle='#fffbe8'; for(let x=4;x<256;x+=16) g.fillRect(x,3,9,10); }); lt.wrapS=THREE.RepeatWrapping; lt.repeat.set(90,1);
     seRing(group,R2,t=>HR(t)-3.0,R2,t=>HR(t)-2.6,new THREE.MeshStandardMaterial({map:lt,emissive:0xffffff,emissiveMap:lt,emissiveIntensity:.9,side:dbl}),256,false); } // gele band ca. 3 m hoog met DHL-logo's, eronder een lichtlijn (foto's) // gele binnenrand van het dak met rode DHL-logo's (foto's 2021+)
