@@ -681,6 +681,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 
+.blkLbl{transform:translate(-50%,-50%);width:max-content;background:rgba(255,255,255,.92);border:2px solid;border-radius:4px;padding:0 3px;font:700 10px/12px Inter,sans-serif;color:#222;text-align:center;white-space:nowrap}.blkLbl i{display:block;font:500 8.5px/10px Inter,sans-serif;font-style:normal;color:#555}
 .sfIcon{transform:translate(-50%,-50%);min-width:15px;height:15px;padding:0 2px;border-radius:3px;border:1.5px solid #fff;color:#fff;font:700 9px/12px Inter,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.45);box-sizing:border-box}
 .sfIcon.big{min-width:22px;height:18px;font-size:10px;line-height:15px}
 </style>
@@ -1547,7 +1548,7 @@ const matchById = id => db.matches.find(m=>m.id===id);
 const kickoff = m => new Date(m.date+'T'+(m.time||'15:00')+':00+02:00');
 
 let editMode=false, selected=null, tool=null, drawing=null;
-const visible = {}; Object.keys(TYPES).forEach(k=>visible[k]=true); Object.keys(ROUTE_TYPES).forEach(k=>visible['r_'+k]=true); visible.zones=true; visible.safety=false; // brandveiligheid-laag standaard uit (Jurre, 30 nov)
+const visible = {}; Object.keys(TYPES).forEach(k=>visible[k]=true); Object.keys(ROUTE_TYPES).forEach(k=>visible['r_'+k]=true); visible.zones=true; visible.safety=false; visible.blocks=false; // brandveiligheid-laag standaard uit (Jurre, 30 nov)
 
 
 /* ============ MATCH MOMENTS (Before / During / After) ============ */
@@ -1772,7 +1773,10 @@ const SAFETY_TYPES={
   key:{label:'Emergency key box',plural:'Emergency key box',color:'#d32f2f',g:'K'},
   exit:{label:'Emergency exit',plural:'Emergency exits',color:'#1f7a3d',g:'EX'},
   ap:{label:'Emergency assembly point',plural:'Assembly points',color:'#1f7a3d',g:'AP'},
-  acc:{label:'Access point',plural:'Access points',color:'#6e0c2c',g:'G'} };
+  acc:{label:'Access point',plural:'Access points',color:'#6e0c2c',g:'G'},
+  ctrl:{label:'Control room',plural:'Control rooms',color:'#1a237e',g:'C'},
+  lift:{label:'Lift core',plural:'Lift cores',color:'#455a64',g:'L'},
+  stair:{label:'Stair core',plural:'Stair cores',color:'#607d8b',g:'S'} };
 const DC_SAFETY=(()=>{ const L=[], add=(t,x,y,z,n)=>L.push({t,x,y,z,n});
   const VOM=[-39,-26,-13,0,13,26,39], ENT=[-42,-18,18,42], SEC=['G','F','E','D','C','B','A'];
   // level 1: gang achter de kleedkamers, brandkasten aan de bordeaux wand (tribunekant), melders en verdeelkasten aan de achterwand
@@ -1804,12 +1808,36 @@ const DC_ASSEMBLY=[
   ['Coetzenburg "B" Field',[-163,-44],'Behind (west of) the main stand. Position estimated from the evacuation plan.'],
   ['Cricket Field',[118,4],'The practice/cricket field east of the open terraces, through the exit gates at the turnstiles.'],
   ['Jannie Marais House',[-30,160],'North of the stadium. Position estimated from the evacuation plan.'] ].map(([n,[e,nn],d])=>({t:'ap',ll:[DC_C[0]+nn/111320,DC_C[1]+e/DC_K],n:'Assembly point: '+n,d}));
+// zitvakken DHL (officiële Seating Map Arrangement, EO pack): pixelposities op de stadionkaart (BM-raam), aantal stoelen per vak; vak 100 staat zonder aantal op de kaart
+const DHL_BLK={low:[[645,252],[705,258],[767,258],[843,258],[914,281],[965,282],[965,332],[992,384],[998,450],[998,519],[989,584],[955,634],[968,689],[909,677],[850,703],[768,703],[692,703],[606,703],[527,703],[446,703],[387,679],[330,688],[327,634],[304,584],[300,519],[301,452],[300,387],[323,329],[321,282],[380,280],[450,258],[528,258],[592,258]],mid:[[925,197],[1002,249],[1043,310],[1065,370],[1072,450],[1072,519],[1065,584],[1041,659],[1000,718],[931,763],[852,776],[770,776],[692,776],[606,776],[527,776],[446,776],[362,761],[298,721],[252,658],[231,593],[229,523],[230,453],[232,377],[251,313],[298,246],[370,203]],up:[[933,148],[1008,182],[1063,232],[1102,293],[1124,368],[1125,450],[1125,519],[1125,600],[1102,675],[1068,735],[1010,784],[935,817],[366,817],[284,784],[228,737],[196,676],[175,601],[171,527],[171,454],[176,368],[191,296],[228,240],[291,181],[360,150]],seats:{"333":730,"332":234,"229":721,"130":880,"131":870,"132":533,"101":519,"102":867,"103":896,"204":710,"304":719,"305":342,"129":643,"104":639,"331":198,"228":669,"128":325,"330":364,"227":532,"127":640,"329":591,"226":571,"126":783,"328":722,"225":582,"125":802,"327":722,"224":582,"124":799,"326":576,"223":568,"123":776,"325":364,"222":540,"122":598,"324":290,"323":342,"221":669,"121":453,"120":599,"119":941,"118":915,"117":870,"116":868,"115":919,"114":929,"113":603,"112":451,"220":530,"219":619,"218":629,"217":584,"216":586,"215":628,"214":622,"213":539,"212":669,"322":723,"315":729,"314":234,"205":669,"306":290,"105":327,"206":540,"307":363,"106":637,"107":778,"207":568,"308":570,"108":799,"208":582,"309":736,"109":802,"209":583,"310":708,"110":785,"210":570,"311":591,"111":594,"211":532,"312":358,"313":204}};
+DHL_BLK.list=(()=>{ const bm=(px,py)=>[(py-497)/4.33,-(px-648)/4.33], out=[];
+  DHL_BLK.low.forEach((p,i)=>out.push({nr:100+i,tier:'Lower tier (Level 00–02)',z:'BBBBBGGGGGGGRRRRRRRRRRYYYYYYYBBBB'[i],p:bm(...p)}));
+  DHL_BLK.mid.forEach((p,i)=>out.push({nr:204+i,tier:'Middle tier (Level 03–05)',z:'BGGGGGGGRRRRRRRRRRYYYYYYYB'[i],p:bm(...p)}));
+  DHL_BLK.up.forEach((p,i)=>out.push({nr:i<12?304+i:310+i,tier:'Upper tier (Level 06–07)',z:(i<12?'BBGGGGGGGGRR':'RRYYYYYYYYBB')[i%12],p:bm(...p)}));
+  out.forEach(b=>b.seats=DHL_BLK.seats[b.nr]||null); return out; })();
+const DHL_ZONE={B:['#3f7fc0','West (blue)','Entrance 1, North Forecourt Gates'],G:['#3f9a4a','North (green)','no entrance named on the bowl map'],R:['#a8262b','East (red)','Entrance 3, East Forecourt Gates'],Y:['#f2c21c','South (yellow)','Entrance 2, Grand Stair Gates']};
 // DHL: alleen wat op de officiële plattegronden staat (EO pack 2024): EHBO-ruimtes op Level 02 en de toegangen tot het veld (kom-coördinaten, x = oost, z = zuid)
 const DHL_SAFETY=[['aid',0,-116.4,'Medical office, Level 02 north core (next to lift and stairs). From the official Level 02 floor plan.'],['aid',0,116.4,'Medical office, Level 02 south core (next to lift and stairs). From the official Level 02 floor plan.'],['aid',97.5,-2.4,'Medical room, Level 02 east (beside the fan shop). From the official Level 02 floor plan.'],
   ['acc',-41.7,-65,'Gate 05: truck access to the field (north-west corner). Official bowl map and floor plans.'],['acc',41.7,-65,'Gate 12: truck access to the field (north-east corner). Official bowl map and floor plans.'],['acc',41.7,65,'Gate 21: truck access to the field (south-east corner). Official bowl map and floor plans.'],['acc',-41.7,65,'Gate 28: truck access to the field (south-west corner). Official bowl map and floor plans.'],
-  ['acc',-50,0,'Athlete access (players\' tunnel) on the west side. Official Level 00 and 02 floor plans.']].map(([t,x,z,n])=>({t,x,z,n}));
+  ['acc',-50,0,'Athlete access (players\' tunnel) on the west side. Official Level 00 and 02 floor plans.'],
+  ['ctrl',-72.5,-95.9,'VOC (Venue Operations Centre), Level 05, north-west corner of the suite ring. Official Level 05 floor plan (red area "VOC office").'],
+  ['ctrl',-64.2,-98.7,'BMS control room (building management), Level 04, north-west, directly below the VOC. Official Level 04 floor plan.'],
+  ['ctrl',-37,-115.5,'VOC admin offices, Level 04 north. Official Level 04 floor plan.'],['ctrl',-40.5,112.9,'VOC admin office, Level 04 south. Official Level 04 floor plan.'],
+  ['aid',-33.7,-120.6,'Medical room, Level 05 north. Official Level 05 floor plan.'],['aid',-33.7,120.6,'Medical room, Level 05 south. Official Level 05 floor plan.'],['aid',88.6,74.5,'Medical room, Level 05 south-east. Official Level 05 floor plan.'],['aid',-89.8,17.5,'Medical room next to suite 507, Level 05 west. Official Level 05 floor plan.'],
+  ['aid',-108.9,-35.1,'Medical room, Level 06 west. Official Level 06 floor plan.'],['aid',-108.9,35.1,'Medical room, Level 06 west. Official Level 06 floor plan.'],['aid',-7.1,-117.9,'Medical room, Level 06 north. Official Level 06 floor plan.'],['aid',-7.1,117.9,'Medical room, Level 06 south. Official Level 06 floor plan.'],['aid',108.1,35.2,'Medical room, Level 06 east. Official Level 06 floor plan.'],['aid',108.1,-7.1,'Medical room, Level 06 east. Official Level 06 floor plan.'],
+  ['aid',-101.4,-16.3,'Medical room, Level 07 west. Official Level 07 floor plan.'],['aid',99.8,56.7,'Medical room, Level 07 east. Official Level 07 floor plan.'],['aid',-115.4,0.3,'Medical room, Level 08 west. Official Level 08 floor plan.'],['aid',115.8,1.9,'Medical room, Level 08 east. Official Level 08 floor plan.'],
+  ['lift',-106,0,'2 lifts, west (main stand), all levels 00–08. Official floor plans (16 lifts in total).'],['lift',-90,-61,'3 lifts, north-west. Official floor plans.'],['lift',-90,61,'3 lifts, south-west. Official floor plans.'],['lift',90,-61,'3 lifts, north-east. Official floor plans.'],['lift',90,61,'3 lifts, south-east. Official floor plans.'],['lift',-2.8,-119.8,'Lift, north core (next to the medical office). Official floor plans.'],['lift',-2.8,119.8,'Lift, south core (next to the medical office). Official floor plans.'],
+  ...[[-111,-21.3],[-111,21.3],[-105.6,-42.5],[-105.6,42.5],[-88.2,-58.2],[-88.2,58.2],[-86.3,-81.7],[-82.1,79.5],[-59.3,-108.8],[-59.3,108.8],[-20.4,-117.2],[-20.4,117.1],[4.4,-119.5],[4.4,119.5],[20.3,-116.5],[20.3,116.4],[82.2,-79.9],[82.2,79.4],[86.6,-57.9],[87.2,65.4],[98.6,-42.2],[98.6,42.3],[104.9,-42.5],[104.9,42.5],[110.4,-21.3],[110.4,21.3]].map(([x,z])=>['stair',x,z,'Stair core from the Level 02 concourse to the levels above and below. Official Level 02 floor plan ("STAIRS" / "STAIR LOBBY").'])
+  ].map(([t,x,z,n])=>({t,x,z,n}));
 function dhlLL(x,z){ const V=STADIUMS.dhl, t=-(V.rot||0)*Math.PI/180, c=V.center, kk=111320*Math.cos(c[0]*Math.PI/180), X=x*Math.cos(t)+z*Math.sin(t), Z=-x*Math.sin(t)+z*Math.cos(t); return [c[0]-Z/111320, c[1]+X/kk]; }
 const safetyLayer=L.layerGroup();
+const blocksLayer=L.layerGroup();
+function drawBlocks(){ blocksLayer.clearLayers(); if(curVenue().id!=='dhl'){ if(map.hasLayer(blocksLayer)) map.removeLayer(blocksLayer); return; }
+  const tot={}; for(const b of DHL_BLK.list) tot[b.z]=(tot[b.z]||0)+(b.seats||0);
+  for(const b of DHL_BLK.list){ const Z=DHL_ZONE[b.z];
+    L.marker(dhlLL(b.p[0],b.p[1]),{pane:'safety',icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="blkLbl" style="border-color:${Z[0]}"><b>${b.nr}</b>${b.seats?'<i>'+b.seats+'</i>':''}</div>`})})
+     .bindTooltip(`<b>Block ${b.nr}</b> · ${b.seats?b.seats+' seats':'seat count not on the bowl map'}<br>${b.tier}<br>Zone ${Z[1]}: ${Z[2]}<br>Zone total ${tot[b.z].toLocaleString('en')} seats (official bowl map)`,{direction:'top'}).addTo(blocksLayer); }
+  const on=!!visible.blocks; if(on&&!map.hasLayer(blocksLayer)) blocksLayer.addTo(map); if(!on&&map.hasLayer(blocksLayer)) map.removeLayer(blocksLayer); }
 function drawSafety(){ safetyLayer.clearLayers(); const vid=curVenue().id; if(vid!=='danie'&&vid!=='dhl') return;
   const ic=(t)=>{ const T=SAFETY_TYPES[t], big=t==='ap'||t==='exit'; return L.divIcon({className:'',iconSize:[0,0],html:`<div class="sfIcon ${big?'big':''}" style="background:${T.color}">${T.g}</div>`}); };
   if(vid==='dhl'){ for(const s of DHL_SAFETY) L.marker(dhlLL(s.x,s.z),{icon:ic(s.t),pane:'safety'}).bindTooltip(`<b>${SAFETY_TYPES[s.t].label}</b><br>${esc(s.n)}`,{direction:'top'}).addTo(safetyLayer); if(visible.safety!==false && !map.hasLayer(safetyLayer)) safetyLayer.addTo(map); return; }
@@ -1858,6 +1886,7 @@ function renderMap(){
 }
 function applyVisibility(){
   { const on=visible.safety!==false; if(on && !map.hasLayer(safetyLayer)) safetyLayer.addTo(map); if(!on && map.hasLayer(safetyLayer)) map.removeLayer(safetyLayer); }
+  drawBlocks();
   for(const k in groups){ const on=visible[k]!==false; if(on && !map.hasLayer(groups[k])) groups[k].addTo(map); if(!on && map.hasLayer(groups[k])) map.removeLayer(groups[k]); }
 }
 
@@ -2126,7 +2155,7 @@ function renderLayers(){
   }
   h+=`<label class="layer"><input type="checkbox" data-k="zones" ${visible.zones?'checked':''}><span class="zoneswatch"></span>Zones<span class="n">${state.zones.length}</span></label>`;
   if(curVenue().id==='danie' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#d32f2f">H</span>Fire safety, first aid &amp; exits<span class="n">${DC_SAFETY.length+DC_ASSEMBLY.length}</span></label>`;
-  if(curVenue().id==='dhl' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#1e8a4c">+</span>First aid &amp; field access (floor plans)<span class="n">${DHL_SAFETY.length}</span></label>`;
+  if(curVenue().id==='dhl' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#1e8a4c">+</span>Safety &amp; operations (floor plans)<span class="n">${DHL_SAFETY.length}</span></label><label class="layer"><input type="checkbox" data-k="blocks" ${visible.blocks?'checked':''}><span class="dot" style="background:#3f7fc0">#</span>Seating blocks &amp; seats (bowl map)<span class="n">${DHL_BLK.list.length}</span></label>`;
   $('#layers').innerHTML=h;
   $('#layers').querySelectorAll('input').forEach(i=>i.onchange=()=>{ visible[i.dataset.k]=i.checked; if(i.dataset.k==='outline') drawPitch(); if(i.dataset.k==='r_walking') flowRebuild(); applyVisibility(); refresh3D(); });
 }
@@ -5200,7 +5229,7 @@ function buildDHL(group){
     tx.wrapS=THREE.RepeatWrapping; dhlBand(group,ph=>G.F2(ph)-0.02,ph=>G.F2(ph)-0.02,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.35,roughness:.5,side:dbl}),{K:512,rep:48}); dhlBand(group,ph=>G.F2(ph)+0.06,ph=>G.F2(ph)+0.06,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({color:0x2c2f33,roughness:.8,side:dbl}),{K:512}); } /* achterkant LED-band donker (8 dec: van achteren las je gespiegelde tekst) */
   // trappenhuizen in de tweede ring (kopse kanten): trap vanaf de omloop op Level 02 naar een vomitorium halverwege de ring.
   // 360-foto blok 226 (2010): open voorstuk met schuine wangen en borstwering, daarachter een latei met een rond donkergrijs nummerbord; rijen lopen over de trap door
-  const MIDA=[[925,197],[1002,249],[1043,310],[1065,370],[1072,450],[1072,519],[1065,584],[1041,659],[1000,718],[931,763],[852,776],[770,776],[692,776],[606,776],[527,776],[446,776],[362,761],[298,721],[252,658],[231,593],[229,523],[230,453],[232,377],[251,313],[298,246],[370,203]].map(p=>{ const q=BM(...p); return Math.atan2(q[1],q[0]); }); // blokken 204–229 (stadionkaart)
+  const MIDA=DHL_BLK.mid.map(p=>{ const q=BM(...p); return Math.atan2(q[1],q[0]); }); // blokken 204–229 (stadionkaart)
   const vSign=(()=>{ const t=canvasTex(256,40,g=>{ g.fillStyle='#ffcc00'; g.fillRect(0,0,256,40); g.fillStyle='#d40511'; g.font='italic bold 32px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',128,22); }); return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.3,roughness:.6}); })();
   { const stepM=new THREE.MeshStandardMaterial({color:0xc9c5bd,roughness:.9}), wallM=new THREE.MeshStandardMaterial({color:0xdedad3,roughness:.85}), discs=[];
     const i0=Math.ceil(G.VR0/G.D2-1e-6), i1=Math.floor((G.VR1+0.01)/G.D2)-1, iC=i0+4;
@@ -5246,7 +5275,11 @@ function buildDHL(group){
     dhlBand(group,ph=>G.C5(ph)-0.05,ph=>MR(ph,G.Y5)-0.8,G.Y5,G.Y5,slabM,{K:720,has}); dhlBand(group,ph=>G.C5(ph)-0.05,ph=>MR(ph,G.Y5)-0.8,G.Y5-0.45,G.Y5-0.45,slabM,{K:720,has,shadow:false}); // vloer Level 05
     dhlBand(group,ph=>G.C5(ph)-0.05,ph=>G.C5(ph)-0.05,G.Y5-0.45,G.Y5,slabM,{K:720,has,shadow:false});
     dhlTier(group,{F:G.C5,d:ph=>(G.C5G(ph)-G.C5(ph)-0.5)/2,N:ph=>G.isSide(ph)?0:2,maxN:2,y0:G.Y5,rs:0.32,K:720,seatMat:dhlSeatBlk()}); // balkonstoelen
-    dhlBand(group,G.C5G,G.C5G,G.Y5+0.64,24.9,sGl,{K:720,has,rep:150}); // glazen pui van de suites
+    const isVOC=ph=>{ const d=G.nrm(ph)/DEG; return d>226&&d<239; }; /* VOC (Venue Operations Centre): rood vlak op de Level 05-plattegrond, noordwesthoek 226-239 graden */
+    dhlBand(group,G.C5G,G.C5G,G.Y5+0.64,24.9,sGl,{K:720,has:ph=>has(ph)&&!isVOC(ph),rep:150}); // glazen pui van de suites
+    { const t=canvasTex(256,128,g=>{ g.fillStyle='#14181d'; g.fillRect(0,0,256,128); for(let i=0;i<4;i++) for(let j=0;j<2;j++){ g.fillStyle=['#2f6fa8','#3b8f5a','#2a5d8c','#8a6d2a'][(i+j)%4]; g.fillRect(14+i*60,18+j*30,50,24); g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(16+i*60,20+j*30,20,4); }
+        g.fillStyle='#2b2f34'; g.fillRect(0,92,256,12); g.fillStyle='rgba(30,44,56,.35)'; g.fillRect(0,0,256,128); g.fillStyle='#121315'; g.fillRect(0,0,256,6); g.fillRect(0,122,256,6); for(const x of [0,128]) g.fillRect(x,0,5,128); }); t.wrapS=THREE.RepeatWrapping;
+      dhlBand(group,G.C5G,G.C5G,G.Y5+0.64,24.9,new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.5,roughness:.15,metalness:.2,side:dbl}),{K:720,has:isVOC,rep:150}); } // controlekamer: schermenwand achter het glas (uiterlijk geschat)
     dhlBand(group,G.C5G,G.C5G,24.9,ph=>soffU(ph,G.C5G(ph)),wallW,{K:720,has,shadow:false});
     dhlBand(group,G.C5B,G.C5B,G.Y5,25,wallW,{K:720,has}); // achterwand suites (gang en toiletten erachter)
     dhlBand(group,ph=>G.C5G(ph),ph=>MR(ph,25)-0.8,25,25,slabM,{K:720,has}); dhlBand(group,ph=>G.C5G(ph),ph=>MR(ph,25)-0.8,24.9,24.9,slabM,{K:720,has,shadow:false}); // plafond suites / vloer Level 06
@@ -5275,9 +5308,9 @@ function buildDHL(group){
     const m=seRing(group,t=>{ const p=FT(t), ph=Math.atan2(p[1],p[0]), r=G.MB(ph)-0.25; return [r*Math.cos(ph),r*Math.sin(ph)]; },DHL_H+4,t=>{ const p=FT(t); return [p[0]*0.995,p[1]*0.995]; },t=>HR(t)-0.3,new THREE.MeshStandardMaterial({map:it,roughness:.9,side:dbl}),256,false); }
   // blokbordjes: geel DHL-bord met bloknummer en een streep in de kleur van het vak op de stadionkaart (blauw W, groen N, rood O, geel Z)
   { const Z={B:'#3f7fc0',G:'#3f9a4a',R:'#a8262b',Y:'#f2c21c'}, items=[], ang=p=>Math.atan2(p[1],p[0]);
-    const LOW=[[645,252],[705,258],[767,258],[843,258],[914,281],[965,282],[965,332],[992,384],[998,450],[998,519],[989,584],[955,634],[968,689],[909,677],[850,703],[768,703],[692,703],[606,703],[527,703],[446,703],[387,679],[330,688],[327,634],[304,584],[300,519],[301,452],[300,387],[323,329],[321,282],[380,280],[450,258],[528,258],[592,258]].map(p=>ang(BM(...p)));
+    const LOW=DHL_BLK.low.map(p=>ang(BM(...p)));
     const MID=MIDA;
-    const UP=[[933,148],[1008,182],[1063,232],[1102,293],[1124,368],[1125,450],[1125,519],[1125,600],[1102,675],[1068,735],[1010,784],[935,817],[366,817],[284,784],[228,737],[196,676],[175,601],[171,527],[171,454],[176,368],[191,296],[228,240],[291,181],[360,150]].map(p=>ang(BM(...p)));
+    const UP=DHL_BLK.up.map(p=>ang(BM(...p)));
     LOW.forEach((ph,i)=>{ const z='BBBBBGGGGGGGRRRRRRRRRRYYYYYYYBBBB'[i]; items.push({nr:String(100+i),z,r:G.LB(ph)-0.24,ph,y:DHL_H+0.55,w:1.5,h:0.62}); }); // aan de reling boven de onderring
     MID.forEach((ph,i)=>{ const z='BGGGGGGGRRRRRRRRRRYYYYYYYB'[i]; items.push({nr:String(204+i),z,r:G.F2(ph)-0.08,ph,y:G.Y2-0.62,w:1.7,h:0.9}); }); // op het LED-lint van de tweede ring
     UP.forEach((ph,i)=>{ const z=(i<12?'BBGGGGGGGGRR':'RRYYYYYYYYBB')[i%12], n=i<12?304+i:310+i; if(G.isSide(ph)) return; items.push({nr:String(n),z,r:U0(ph)-0.08,ph,y:UY-0.7,w:1.8,h:0.9}); }); // op de achterwand van de tweede ring
