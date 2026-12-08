@@ -5165,7 +5165,7 @@ function buildDHL(group){
   const dbl=THREE.DoubleSide, pal=[0xe6e8ea,0xd2d6da,0xbac3cc,0x9eacba,0xc8cdd2,0xa9b5c1,0xdfe2e5]; // foto's: lichtgrijze, witte en blauwgrijze stoelen door elkaar
   const conc=new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.9,side:dbl}), white=new THREE.MeshStandardMaterial({color:0xeeeeec,roughness:.6,side:dbl});
   const dark=new THREE.MeshStandardMaterial({color:0x34495a,roughness:.12,metalness:.55,emissive:0x0c1620,side:dbl}), steel=new THREE.MeshStandardMaterial({color:0xd9dcde,roughness:.4,metalness:.5});
-  const FT=seE(132,146,2.2), HR=t=>44+3*Math.cos(2*t); // dakrand (compressiering) 290 × 265 m; iets hoger aan de lange zijden
+  const FT=seE(132,146,2.2), HR=t=>46+1*Math.cos(2*t); // dakrand (compressiering) 290 × 265 m; bijna overal even hoog, aan de lange zijden iets hoger; aan de kopse kanten zit tussen de bovenste rij en de gele band een strook gevelramen (foto's Jurre 8 dec; hoogte geschat)
   const G=DHLG, DEG=G.D, P=(r,ph,y)=>[r*Math.cos(ph),y,r*Math.sin(ph)], ry=ph=>Math.PI/2-ph, aD=(a,b)=>Math.abs(G.nrm(a-b+Math.PI)-Math.PI);
   // plint rondom de gevel op dekniveau met een groen talud naar het park (noordkant, luchtfoto); de rest van het dek staat in buildDHLSite
   seRing(group,seE(122,136,2.2),DHL_H+0.04,seE(132,147,2.3),DHL_H+0.04,new THREE.MeshStandardMaterial({color:0xbdb8ae,roughness:1,side:dbl})); { const rr=-11*Math.PI/180, nwK=t=>{ const p=seP(147,158,2.3,t), w=Math.atan2(-p[0]*Math.sin(rr)+p[1]*Math.cos(rr), p[0]*Math.cos(rr)+p[1]*Math.sin(rr))*180/Math.PI, f=Math.min(Math.max(0,(-123-w)/6),Math.max(0,(w+170)/6),1); return f; };
@@ -5255,18 +5255,22 @@ function buildDHL(group){
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals();
     const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.6,side:dbl}))); }
   // --- suites op de lange zijden (Level 05–08, plattegronden): per laag een balkon met 3–5 rijen stoelen, glazen pui en vloerplaat ---
-  const off=R=>ph=>G.F2(ph)+(R-67.6), FTp=ph=>G.seR(132,146,2.2,ph), HRp=ph=>44+3*Math.cos(2*ph), MR=(ph,y)=>{ if(y<=DHL_H+4) return G.G(ph); const f=Math.min(1,(y-DHL_H-4)/(HRp(ph)-DHL_H-4)); return G.MB(ph)+(FTp(ph)-G.MB(ph))*(1-(1-f)*(1-f)); }; /* gevelprofiel: onderaan schuin naar buiten, bovenaan verticaal (foto's vanaf zee en Signal Hill) */
+  const off=R=>ph=>G.F2(ph)+(R-67.6), FTp=ph=>G.seR(132,146,2.2,ph), HRp=ph=>46+1*Math.cos(2*ph), MR=(ph,y)=>{ if(y<=DHL_H+4) return G.G(ph); const f=Math.min(1,(y-DHL_H-4)/(HRp(ph)-DHL_H-4)); return G.MB(ph)+(FTp(ph)-G.MB(ph))*(1-(1-f)*(1-f)); }; /* gevelprofiel: onderaan schuin naar buiten, bovenaan verticaal (foto's vanaf zee en Signal Hill) */
   const glassM=new THREE.MeshStandardMaterial({color:0x2b3a46,roughness:.08,metalness:.6,emissive:0x0b141c,side:dbl}), slabM=new THREE.MeshStandardMaterial({color:0xecebe7,roughness:.6,side:dbl});
   const sGl=dhlSuiteGlass(), blkM=new THREE.MeshStandardMaterial({color:0x151618,roughness:.5});
   const LV=[[20.5,84.3,87.1,3,87.4],[25.0,84.4,87.1,3,91.7],[29.5,87.4,91.7,5,93.5],[34.0,89.8,92.9,4,95.0],[38.5,92,92,0,0]];
-  for(const [c,sg] of [[0,1],[Math.PI,1]]){ const from=c-G.SUI*DEG, to=c+G.SUI*DEG, has=ph=>aD(ph,c)<G.SUI*DEG;
+  const LVE=[]; /* oostzijde lager dan de west-suitetoren: middenring, twee lagen glas en daarboven de open doorkijkgevel (Commons Unsplash-foto, Jurre 8 dec, galerij 02 en Header-foto; exacte hoogte geschat) */
+  for(const [c,sg] of [[0,1],[Math.PI,1]]){ const from=c-G.SUI*DEG, to=c+G.SUI*DEG, has=ph=>aD(ph,c)<G.SUI*DEG, LVc=c===0?LVE:LV, yTop=c===0?26.6:38.9;
     dhlBand(group,off(81-0.2),ph=>MR(ph,17.2)-0.8,17.2,17.2,slabM,{K:720,has}); // Level 04 achter de ring
     dhlBand(group,off(84.2),off(84.2),17.4,20.0,sGl,{K:720,has,rep:150}); // lounges Level 03–04 achter glas
-    LV.forEach(([y,s0,s1,n,g],k)=>{ dhlBand(group,off(s0),ph=>MR(ph,y)-0.8,y,y,slabM,{K:720,has}); dhlBand(group,off(s0),ph=>MR(ph,y)-0.8,y-0.45,y-0.45,slabM,{K:720,has,shadow:false});
+    if(c===0){ const dk=new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:.7,side:dbl}); /* oost: één glazen suitelaag op Level 05, daarboven een donkere band met installaties en dan de open gevel */
+      for(const y of [20.5,25]){ dhlBand(group,off(84.3),ph=>MR(ph,y)-0.8,y,y,slabM,{K:720,has}); dhlBand(group,off(84.3),ph=>MR(ph,y)-0.8,y-0.45,y-0.45,slabM,{K:720,has,shadow:false}); dhlBand(group,off(84.3),off(84.3),y-0.55,y+0.35,slabM,{K:720,has}); }
+      dhlBand(group,off(84.6),off(84.6),20.9,24.45,sGl,{K:720,has,rep:150}); dhlBand(group,off(84.5),off(84.5),25.35,26.6,dk,{K:720,has}); dhlBand(group,off(84.3),ph=>MR(ph,26.6)-0.8,26.6,26.6,slabM,{K:720,has}); }
+    LVc.forEach(([y,s0,s1,n,g],k)=>{ dhlBand(group,off(s0),ph=>MR(ph,y)-0.8,y,y,slabM,{K:720,has}); dhlBand(group,off(s0),ph=>MR(ph,y)-0.8,y-0.45,y-0.45,slabM,{K:720,has,shadow:false});
       dhlBand(group,off(s0),off(s0),y-0.55,y+(n?1.0:0.4),slabM,{K:720,has}); // vloerrand + borstwering
-      if(!n) return; dhlTier(group,{F:off(s0),d:(s1-s0)/n,N:n,y0:y,rs:0.32,from,to,K:720,seatMat:dhlSeatBlk()}); dhlBand(group,off(g),off(g),y+n*0.32,LV[k+1][0]-0.55,sGl,{K:720,has,rep:150});
-      for(let j=-9;j<=9;j++){ const ph=c+j*3.2*DEG, R=off(g)(ph); const b=vBox(group,R*Math.cos(ph),(y+n*0.32+LV[k+1][0]-0.55)/2,R*Math.sin(ph),0.25,LV[k+1][0]-0.55-y-n*0.32,0.25,slabM); } });
-    for(const e of [from,to]){ const pos=[], r0=off(81)(e), ra=MR(e,17.2)-0.8, rb=MR(e,38.9)-0.8; pos.push(...P(r0,e,17.2),...P(r0,e,38.9),...P(ra,e,17.2), ...P(r0,e,38.9),...P(rb,e,38.9),...P(ra,e,17.2)); vMesh(group,vGeo(pos),slabM); } } // kopwanden
+      if(!n) return; dhlTier(group,{F:off(s0),d:(s1-s0)/n,N:n,y0:y,rs:0.32,from,to,K:720,seatMat:dhlSeatBlk()}); dhlBand(group,off(g),off(g),y+n*0.32,LVc[k+1][0]-0.55,sGl,{K:720,has,rep:150});
+      for(let j=-9;j<=9;j++){ const ph=c+j*3.2*DEG, R=off(g)(ph); const b=vBox(group,R*Math.cos(ph),(y+n*0.32+LVc[k+1][0]-0.55)/2,R*Math.sin(ph),0.25,LVc[k+1][0]-0.55-y-n*0.32,0.25,slabM); } });
+    for(const e of [from,to]){ const pos=[], r0=off(81)(e), ra=MR(e,17.2)-0.8, rb=MR(e,yTop)-0.8; pos.push(...P(r0,e,17.2),...P(r0,e,yTop),...P(ra,e,17.2), ...P(r0,e,yTop),...P(rb,e,yTop),...P(ra,e,17.2)); vMesh(group,vGeo(pos),slabM); } } // kopwanden
   // --- vloeren: open omloop Level 02 (van de onderring tot de gevel) en de open bovenomloop Level 06 op de kopse kanten ---
   dhlBand(group,ph=>G.LB(ph)-0.05,ph=>G.seR(122,136,2.2,ph),DHL_H,DHL_H,new THREE.MeshStandardMaterial({color:0xb4b0a8,roughness:.95,side:dbl}),{K:720});
   // --- kopse kanten en hoeken (plattegronden Level 05 en 07, foto Stadium_Bowl_Gallery_10): suitering Level 05 met balkon (2 rijen zwarte stoelen) en glazen pui; daarboven de bovenring (blokken 3xx) die tot over de suites hangt ---
@@ -5316,8 +5320,8 @@ function buildDHL(group){
     ft.repeat.set(60,1/13); const fm=new THREE.MeshStandardMaterial({map:ft,roughness:.45,metalness:.1,emissive:0x4a4c4e,side:dbl});
     for(let k=0;k<13;k++){ const f0=k/13, f1=(k+1)/13; const m=seRing(group,t=>FP(t,f0,0.5),t=>FY(t,f0)-0.15,t=>FP(t,f1),t=>FY(t,f1),fm,256,false); m.geometry.attributes.uv.array.forEach((v,i,a)=>{ if(i%2) a[i]=k+v; }); } }
   { /* binnenkant van de gevel: van binnen donker met witte stijlen (foto's: achter de bovenste rij zie je een donkere ruimte met kolommen) */
-    const it=canvasTex(128,64,g=>{ g.fillStyle='#34383c'; g.fillRect(0,0,128,64); g.fillStyle='#c9ccce'; g.fillRect(0,0,8,64); g.fillStyle='#2a2d30'; g.fillRect(8,40,120,24); }); it.wrapS=THREE.RepeatWrapping; it.repeat.set(64,1);
-    for(let k=0;k<6;k++){ const f0=k/6, f1=(k+1)/6; seRing(group,t=>FP(t,f0,-0.6),t=>FY(t,f0),t=>FP(t,f1,-0.6),t=>Math.min(FY(t,f1),HR(t)-0.3),new THREE.MeshStandardMaterial({map:it,roughness:.9,side:dbl}),256,false); } }
+    const it=canvasTex(64,128,g=>{ const gr=g.createLinearGradient(0,0,0,128); gr.addColorStop(0,'#c4d6e4'); gr.addColorStop(1,'#e6edf2'); g.fillStyle=gr; g.fillRect(0,0,64,128); g.fillStyle='rgba(70,80,90,.55)'; for(let y=4;y<128;y+=10) g.fillRect(0,y,64,1.5); g.fillStyle='#5a6168'; g.fillRect(0,0,5,128); }); it.wrapS=THREE.RepeatWrapping; it.repeat.set(160,1); /* van binnen: doorkijkgevel, je ziet de lucht door horizontale lamellen tussen donkere stijlen (foto's Jurre 8 dec, Commons Unsplash) */
+    for(let k=0;k<6;k++){ const f0=k/6, f1=(k+1)/6; seRing(group,t=>FP(t,f0,-0.6),t=>FY(t,f0),t=>FP(t,f1,-0.6),t=>Math.min(FY(t,f1),HR(t)-0.3),new THREE.MeshStandardMaterial({map:it,roughness:.9,emissive:0xffffff,emissiveMap:it,emissiveIntensity:.85,side:dbl}),256,false); } }
   // blokbordjes: geel DHL-bord met bloknummer en een streep in de kleur van het vak op de stadionkaart (blauw W, groen N, rood O, geel Z)
   { const Z={B:'#3f7fc0',G:'#3f9a4a',R:'#a8262b',Y:'#f2c21c'}, items=[], ang=p=>Math.atan2(p[1],p[0]);
     const LOW=DHL_BLK.low.map(p=>ang(BM(...p)));
@@ -5337,25 +5341,27 @@ function buildDHL(group){
     const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=8;
     const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tx,roughness:.6,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.25,side:dbl})); m.name='dhlBlokNummers'; group.add(m); }
   // --- dak: geëmailleerd glas buiten, 16 m brede ring van helder glas binnen, membraan aan de onderkant ---
-  const R1=seE(76,86,2.2), R2=seE(59,70,2.2); // luchtfoto z18 (gemeten t.o.v. het dakmidden): glazen binnenring 153 × 175 m buitenmaat, dakopening 118 × 142 m
-  seRing(group,FT,HR,R1,t=>HR(t)+3.2,new THREE.MeshStandardMaterial({color:0xe2ebe8,roughness:.35,metalness:.1,side:dbl}),256);
-  seRing(group,R1,t=>HR(t)+3.2,R2,t=>HR(t)+3.6,new THREE.MeshStandardMaterial({color:0xcfe3ea,roughness:.05,metalness:.2,transparent:true,opacity:.38,side:dbl,depthWrite:false}),256,false);
-  seRing(group,FT,t=>HR(t)-2.4,R1,t=>HR(t)+0.6,new THREE.MeshStandardMaterial({color:0xeeece8,roughness:.6,emissive:0x8a8882,side:dbl}),256,false); // onderzijde buitenste dakdeel: licht, dicht (foto's 2023-2025)
-  seRing(group,R1,t=>HR(t)+0.6,R1,t=>HR(t)+3.2,white,256,false); // randligger tussen dicht dak en glazen ring
+  const R1=seE(76,86,2.2), R2=seE(59,70,2.2); /* dak loopt naar binnen nauwelijks op (binnenrand ca. 1,5 m boven de buitenrand; geschat uit galerijfoto 02, 8 dec) */ // luchtfoto z18 (gemeten t.o.v. het dakmidden): glazen binnenring 153 × 175 m buitenmaat, dakopening 118 × 142 m
+  seRing(group,FT,HR,R1,t=>HR(t)+1.4,new THREE.MeshStandardMaterial({color:0xe2ebe8,roughness:.35,metalness:.1,side:dbl}),256);
+  seRing(group,R1,t=>HR(t)+1.4,R2,t=>HR(t)+1.6,new THREE.MeshStandardMaterial({color:0xcfe3ea,roughness:.05,metalness:.2,transparent:true,opacity:.38,side:dbl,depthWrite:false}),256,false);
+  { const gt=canvasTex(64,64,g=>{ g.fillStyle='#dfe6eb'; g.fillRect(0,0,64,64); g.fillStyle='#f7f8f8'; g.fillRect(0,0,5,64); g.fillRect(0,0,64,3); g.fillStyle='rgba(120,135,150,.25)'; g.fillRect(5,3,59,61); }); gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(288,9);
+    seRing(group,FT,t=>HR(t)-2.4,R1,t=>HR(t)-1.2,new THREE.MeshStandardMaterial({map:gt,roughness:.5,emissive:0xffffff,emissiveMap:gt,emissiveIntensity:.55,side:dbl}),256,false); } // onderzijde buitenste dakdeel: glas op een wit stalen raster (foto's Jurre 8 dec: het hele dak is van onderen een raster)
+  seRing(group,R1,t=>HR(t)-1.2,R1,t=>HR(t)+1.4,white,256,false); // randligger tussen dicht dak en glazen ring
   { /* glazen binnenring van onderen: wit stalen raster (Google-foto's 2023-2025: radiale liggers met dwarsliggers, glas ertussen) */
-    const wM=new THREE.MeshStandardMaterial({color:0xf2f2ef,roughness:.5,emissive:0x2a2a28,side:dbl}), Rf=f=>[76-17*f,86-16*f], yf=(t,f)=>HR(t)+3.2+0.4*f-0.32;
+    const wM=new THREE.MeshStandardMaterial({color:0xf2f2ef,roughness:.5,emissive:0x2a2a28,side:dbl}), Rf=f=>[76-17*f,86-16*f], yf=(t,f)=>HR(t)+1.4+0.4*f-0.32;
     for(let k=1;k<8;k++){ const f=k/8, [a2,b2]=Rf(f); seRing(group,seE(a2-0.22,b2-0.22,2.2),t=>yf(t,f),seE(a2+0.22,b2+0.22,2.2),t=>yf(t,f),wM,256,false); }
     for(let i=0;i<144;i++){ const t=i/144*Math.PI*2, a2=R1(t), c2=R2(t); vBeam(group,[a2[0],yf(t,0),a2[1]],[c2[0],yf(t,1),c2[1]],0.22,0.45,wM); } }
   { const tx=canvasTex(512,64,g=>{ g.fillStyle='#ffcc00'; g.fillRect(0,0,512,64); g.fillStyle='#d40511'; g.font='italic bold 50px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',256,34); }); tx.wrapS=THREE.RepeatWrapping; tx.repeat.set(18,1);
-    seRing(group,seE(59.3,70.3,2.2),t=>HR(t)-3.0,seE(59.3,70.3,2.2),t=>HR(t)+0.4,white,256,false); /* achterkant gele band: wit staal, geen gespiegelde logo's */
-    seRing(group,R2,t=>HR(t)-2.6,R2,t=>HR(t)+0.4,new THREE.MeshStandardMaterial({map:tx,roughness:.6,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.45,side:dbl}),256,false);
-    const lt=canvasTex(256,16,g=>{ g.fillStyle='#3a3a3a'; g.fillRect(0,0,256,16); g.fillStyle='#fffbe8'; for(let x=4;x<256;x+=16) g.fillRect(x,3,9,10); }); lt.wrapS=THREE.RepeatWrapping; lt.repeat.set(90,1);
+    seRing(group,R2,t=>HR(t)-2.6,R2,t=>HR(t)+1.6,new THREE.MeshStandardMaterial({color:0xd9dcdd,roughness:.5,metalness:.2,emissive:0x3a3a3a,side:dbl}),256,false); /* binnenrand van het dak: grijs staal */
+    tx.repeat.set(36,1); const yb=(t,o)=>FP(t,1,o); /* gele DHL-band hangt aan de BUITENrand (drukring) boven de gevelramen, niet aan de binnenrand (foto's Jurre 8 dec) */
+    seRing(group,t=>yb(t,-1.6),t=>HR(t)-5.6,t=>yb(t,-1.6),t=>HR(t)-2.5,new THREE.MeshStandardMaterial({map:tx,roughness:.6,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.45,side:dbl}),256,false);
+    const lt=canvasTex(256,16,g=>{ g.fillStyle='#c9cdcf'; g.fillRect(0,0,256,16); g.fillStyle='#fffbe8'; for(let x=4;x<256;x+=16) g.fillRect(x,3,9,10); }); lt.wrapS=THREE.RepeatWrapping; lt.repeat.set(90,1);
     seRing(group,R2,t=>HR(t)-3.0,R2,t=>HR(t)-2.6,new THREE.MeshStandardMaterial({map:lt,emissive:0xffffff,emissiveMap:lt,emissiveIntensity:.9,side:dbl}),256,false); } // gele band ca. 3 m hoog met DHL-logo's, eronder een lichtlijn (foto's) // gele binnenrand van het dak met rode DHL-logo's (foto's 2021+)
   { const pts=[]; for(let i=0;i<=96;i++){ const t=i/96*Math.PI*2, p=FT(t); pts.push([p[0],HR(t)+0.2,p[1]]); } vTube(group,pts,0.9,steel); // drukring
-    const pi=[]; for(let i=0;i<=96;i++){ const t=i/96*Math.PI*2, p=R2(t); pi.push([p[0],HR(t)+1.8,p[1]]); } vTube(group,pi,1.1,new THREE.MeshStandardMaterial({color:0x6c7075,metalness:.6,roughness:.4})); } // trekring
+    const pi=[]; for(let i=0;i<=96;i++){ const t=i/96*Math.PI*2, p=R2(t); pi.push([p[0],HR(t)+0.2,p[1]]); } vTube(group,pi,1.1,new THREE.MeshStandardMaterial({color:0xdfe2e3,metalness:.2,roughness:.45,emissive:0x303030})); } // trekring
   { const rib=new THREE.MeshStandardMaterial({color:0xf0f0ed,metalness:.2,roughness:.5,emissive:0x262624}); for(let i=0;i<72;i++){ const t=i/72*Math.PI*2, a=FT(t), b=R1(t), c=R2(t);
-      vBeam(group,[a[0],HR(t)+0.4,a[1]],[b[0],HR(t)+3.5,b[1]],0.35,0.5,rib); vBeam(group,[b[0],HR(t)+3.5,b[1]],[c[0],HR(t)+3.9,c[1]],0.25,0.35,rib); } } // radiale spanten
-  { const lightM=new THREE.MeshStandardMaterial({color:0xfffbe6,emissive:0xfff3c0,emissiveIntensity:.7}); for(let i=0;i<96;i++){ const t=i/96*Math.PI*2, p=seP(60,71,2.2,t), b=vBox(group,p[0],HR(t)+0.02,p[1],2.2,0.7,0.8,lightM); b.lookAt(0,HR(t)-12,0); } } // schijnwerpers in de binnenrand
+      vBeam(group,[a[0],HR(t)+0.4,a[1]],[b[0],HR(t)+1.7,b[1]],0.35,0.5,rib); vBeam(group,[b[0],HR(t)+1.7,b[1]],[c[0],HR(t)+1.9,c[1]],0.25,0.35,rib); } } // radiale spanten
+  { const lightM=new THREE.MeshStandardMaterial({color:0xfffbe6,emissive:0xfff3c0,emissiveIntensity:.7}); for(let i=0;i<144;i++){ const t=i/144*Math.PI*2, p=FP(t,1,-2.2), b=vBox(group,p[0],HR(t)-2.45,p[1],1.6,0.5,0.6,lightM); b.lookAt(0,HR(t)-20,0); } } // rij schijnwerpers boven op de gele band langs de buitenrand (foto's Jurre 8 dec)
   const scrM=(()=>{ const fr=new THREE.MeshStandardMaterial({color:0x151617,roughness:.6}), t=canvasTex(480,200,g=>{ const gr=g.createLinearGradient(0,0,0,200); gr.addColorStop(0,'#1b3550'); gr.addColorStop(1,'#0b1824'); g.fillStyle=gr; g.fillRect(0,0,480,200);
       g.fillStyle='#ffcc00'; g.fillRect(0,150,480,50); g.fillStyle='#d40511'; g.font='italic bold 40px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',240,177);
       g.fillStyle='#ffffff'; g.font='bold 54px Arial,Helvetica,sans-serif'; g.fillText('DHL STADIUM',240,62); g.font='28px Arial,Helvetica,sans-serif'; g.fillStyle='#c8d6e4'; g.fillText('CAPE TOWN',240,112); g.strokeStyle='#0a0a0a'; g.lineWidth=8; g.strokeRect(0,0,480,200); });
