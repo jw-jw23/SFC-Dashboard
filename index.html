@@ -3295,9 +3295,6 @@ function buildDanieCraven(group, scenery){
     if(part){ const [x,z]=ovalPt(th, dd>0 ? dTop+e*DC.tread : 1.2+r*DC.tread); return [x, dy<0 ? 1.1+(r-1)*DC.rise : yTop+e*DC.rise, z]; }
     const [x,z]=ovalPt(th, top?1.2+r*DC.tread+dd : dTop+e*DC.tread); return [x, top?1.1+r*DC.rise+dy : yTop+e*DC.rise, z]; });
   const dTop=1.2+DC.rows*DC.tread, yTop=1.1+(DC.rows-1)*DC.rise, dLip=dTop+2.5, dFoot=dLip+DC.bank, dFence=dFoot+2.5;
-  // tijdelijk (Jurre, 30 nov): vaknummers 1-6 zodat we weten waar we het over hebben; verborgen tijdens rondlopen
-  for(const [n,th,dd,yy] of [[2,-2.0,0.55,4],[3,-1.12,0.55,4],[4,0,0.55,4],[5,1.12,0.7,6],[6,2.0,0.7,6]]){ const [x,z]=ovalB(th,dTop*dd); const s=labelSprite(' '+n+' ','#6e0c2c','#ffffff',3.2); s.material.depthTest=true; s.visible=true; s.userData.secLbl=true; s.userData.noLift=true; s.position.set(x,yTop+yy+6,z); group.add(s); }
-  { const s=labelSprite(' 1 ','#6e0c2c','#ffffff',3.2); s.material.depthTest=true; s.visible=true; s.userData.secLbl=true; s.userData.noLift=true; s.position.set(-49,20,0); group.add(s); }
   // ---- maaiveld (foto's 27 nov 2026): de oostkant is in de helling gegraven. Achter het looppad aan de lange oostkant een gegalvaniseerde leuning en een kort grastalud
   // (ca. 2,6 m) naar het hoger gelegen oefenveld; in de noordoostbocht een muur van betonnen stapelblokken met daarachter de begroeide helling; verder oostelijk loopt de berg op.
   const S01=v=>{ v=Math.min(1,Math.max(0,v)); return v*v*(3-2*v); };
@@ -5869,7 +5866,7 @@ function updCompass(){ const nd=container&&container.querySelector('.v3cmp .nd')
   nd.style.transform='rotate('+(Math.atan2(v,u)*180/Math.PI).toFixed(1)+'deg)'; }
 function toWorld(x,y,z){ return stadium.localToWorld(new THREE.Vector3(x,y,z)); }
 function goView(v,help){
-  walk = v==='walk'; controls.enabled=!walk; { const w=document.getElementById('spdWrap'); if(w) w.style.display=walk?'flex':'none'; } if(stadium) stadium.traverse(o=>{ if(o.userData.secLbl) o.visible=!walk; }); for(const k in keys) keys[k]=false; if(!walk){ camera.up.set(0,1,0); camera.rotation.order='XYZ'; }
+  walk = v==='walk'; controls.enabled=!walk; { const w=document.getElementById('spdWrap'); if(w) w.style.display=walk?'flex':'none'; } for(const k in keys) keys[k]=false; if(!walk){ camera.up.set(0,1,0); camera.rotation.order='XYZ'; }
   const set=(p,t)=>{ camera.position.copy(p); controls.target.copy(t); controls.update(); };
   if(v==='overview'){ const id=window.__SFC_VENUE().id; if(id==='dhl') set(toWorld(250,240,320),toWorld(0,0,0)); else if(id==='athlone') set(toWorld(190,170,230),toWorld(0,0,0)); else set(toWorld(130,120,150),toWorld(0,0,0)); }
   const VV=window.__SFC_VENUE(); const sx=VV.id==='danie'?44:VV.model.sx, sz=VV.id==='danie'?72:VV.model.sz;
