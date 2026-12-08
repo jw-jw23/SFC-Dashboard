@@ -1292,7 +1292,6 @@ body.mob .hbtn{width:36px}
   <div id="mdd"></div>
   <div class="pill" id="venuePill">Danie Craven Stadium</div>
   <div id="vdd"></div>
-  <div class="pill" id="userPill" style="display:none"></div>
   <div class="pill sync" id="syncPill" style="display:none"></div>
   <div id="clock">--:--</div>
   <button class="editbtn" id="editBtn">✎ Edit</button>
@@ -2925,7 +2924,7 @@ function applyRoleUI(){
     : r==='partner' ? 'Everything is shared online: your changes to the match plans are seen by everyone at once. Export downloads a JSON backup.'
     : 'You can view the plans; changes are made by Byers/SFC. Export downloads a JSON copy.';
   const pillHtml = r==='steward' ? `👤 Steward${i.until?' · until '+new Date(i.until).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''} <span class="car">▾</span>` : `👤 ${esc(i.label||'')} <span class="car">▾</span>`;
-  ['#userPill','#menuUser'].forEach(q=>{ const p=$(q); if(p){ p.style.display=''; p.innerHTML=pillHtml; } });
+  ['#menuUser'].forEach(q=>{ const p=$(q); if(p){ p.style.display=''; p.innerHTML=pillHtml; } }); // header-knop weg (Jurre 8 dec): account zit in Menu
   if(!$('#menu').classList.contains('hide')) renderMenu();
 }
 function userMenu(){
@@ -2936,7 +2935,7 @@ function userMenu(){
   if(r==='admin'||r==='partner') h+=`<button data-a="links">🔗 Steward links</button>`;
   if(r==='steward') h+=`<button data-a="exit">Leave steward view</button>`;
   else h+=`<button data-a="pw">🔑 Change my password</button><button data-a="out">Sign out</button>`;
-  d.innerHTML=h; d.classList.toggle('show'); const src=$('#menu').classList.contains('hide')?$('#userPill'):$('#menuUser'); const rc=src.getBoundingClientRect(); d.style.top=(rc.bottom+8)+'px'; d.style.right=Math.max(8,innerWidth-rc.right)+'px';
+  d.innerHTML=h; d.classList.toggle('show'); const src=$('#menuUser'); const rc=src.getBoundingClientRect(); d.style.top=(rc.bottom+8)+'px'; d.style.right=Math.max(8,innerWidth-rc.right)+'px';
   d.querySelectorAll('button').forEach(b=>b.onclick=()=>{ d.classList.remove('show'); const a=b.dataset.a;
     if(a==='people') Acct.people(); else if(a==='links') Acct.links(); else if(a==='exit') Auth.exitSteward(); else if(a==='out') Auth.signOut(); else if(a==='pw') Acct.password(); });
 }
@@ -3053,7 +3052,7 @@ const Acct = (()=>{
 })();
 $('#acctClose').onclick=()=>Acct.close();
 $('#acct').onclick=e=>{ if(e.target.id==='acct') Acct.close(); };
-$('#userPill').onclick=userMenu; $('#menuUser').onclick=userMenu;
+$('#menuUser').onclick=userMenu;
 
 /* ============ START ============ */
 renderLib(); renderMenu(); Auth.start();
