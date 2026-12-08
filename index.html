@@ -5211,8 +5211,10 @@ function buildDHL(group){
     for(const v of G.VOM){ const F=G.F2(v), rs=G.RS2(v), r0=F+i0*G.D2, rc=F+iC*G.D2, r1=F+(i1+1)*G.D2, yT=r=>G.Y2+((r-F)/G.D2)*rs, ySof=r=>G.Y2-0.6+((r-F)/G.D2)*rs, c=Math.cos(v), s=Math.sin(v), tx=-s, tz=c;
       const at=(r,o,y)=>[r*c+tx*o,y,r*s+tz*o];
       const wall=(ra0,rb0,top)=>{ for(const sd of [-1,1]){ const pos=[], o=sd*VH; for(let k=0;k<6;k++){ const ra=ra0+(rb0-ra0)*k/6, rb=ra0+(rb0-ra0)*(k+1)/6; pos.push(...at(ra,o,ySof(ra)),...at(ra,o,top(ra)),...at(rb,o,ySof(rb)), ...at(ra,o,top(ra)),...at(rb,o,top(rb)),...at(rb,o,ySof(rb))); } vMesh(group,vGeo(pos),wallM); } };
-      wall(r0,rc,r=>yT(r)+rs+1.0); wall(rc,r1,r=>yT(r)); // open voorstuk met borstwering, overdekt deel tot onder de rijen
-      { const sb=vBox(group,...at(r0+0.1,0,yT(r0)+rs+1.0+0.32),G.VW+0.3,0.64,0.22,vSign); sb.rotation.y=ry(v); } // geel DHL-bord boven op het vomitorium (foto Gallery_10)
+      const yRf=Math.max(yT(r0)+2.5,yT(rc)+rs+1.0); /* kastje met plat dak op stahoogte */
+      wall(r0,rc,()=>yRf); wall(rc,r1,r=>yT(r)); // open voorstuk met borstwering, overdekt deel tot onder de rijen
+      { const sb=vBox(group,...at(r0+0.1,0,yRf+0.32),G.VW+0.3,0.64,0.22,vSign); sb.rotation.y=ry(v); }
+      vBeam(group,at(r0,0,yRf+0.06),at(rc,0,yRf+0.06),G.VW+0.3,0.12,wallM); // dak van het vom-kastje (foto Gallery_10: witte kastjes) // geel DHL-bord boven op het vomitorium (foto Gallery_10)
       const LBv=G.LB(v), rS=Math.max(r0+0.2,LBv+1.4), yE=yT(r0), yL=(DHL_H+yE)/2, rL=Math.max(r1+1.0,rS+6.6), run=rL-rS, n=Math.round((yL-DHL_H)/0.17), hs=(yL-DHL_H)/n, ts=run/n, ts2=(rL-r0)/n, yB=r=>yE-(r-r0)*(yE-yL)/(rL-r0), yLint=yB(rc)+2.4;
       { const pos=[], quad=(r,ya,yb)=>pos.push(...at(r,-VH,ya),...at(r,-VH,yb),...at(r,VH,ya), ...at(r,-VH,yb),...at(r,VH,yb),...at(r,VH,ya)); quad(r0,ySof(r0),yT(r0)); quad(rc,yLint,G.Y2+iC*rs); quad(r1,ySof(r1),yT(r1)); vMesh(group,vGeo(pos),wallM); } // voorwand, latei, achterrand
       { let bi=0,bd=9; MIDA.forEach((a,k)=>{ const d=aD(a,v); if(d<bd){ bd=d; bi=k; } }); discs.push({nr:String(204+bi),p:at(rc-0.03,0,(yLint+G.Y2+(iC+1)*rs)/2),v}); }
@@ -5313,7 +5315,11 @@ function buildDHL(group){
   { const rib=new THREE.MeshStandardMaterial({color:0xf0f0ed,metalness:.2,roughness:.5,emissive:0x262624}); for(let i=0;i<72;i++){ const t=i/72*Math.PI*2, a=FT(t), b=R1(t), c=R2(t);
       vBeam(group,[a[0],HR(t)+0.4,a[1]],[b[0],HR(t)+3.5,b[1]],0.35,0.5,rib); vBeam(group,[b[0],HR(t)+3.5,b[1]],[c[0],HR(t)+3.9,c[1]],0.25,0.35,rib); } } // radiale spanten
   { const lightM=new THREE.MeshStandardMaterial({color:0xfffbe6,emissive:0xfff3c0,emissiveIntensity:.7}); for(let i=0;i<96;i++){ const t=i/96*Math.PI*2, p=seP(60,71,2.2,t), b=vBox(group,p[0],HR(t)+0.02,p[1],2.2,0.7,0.8,lightM); b.lookAt(0,HR(t)-12,0); } } // schijnwerpers in de binnenrand
-  for(const t of [Math.PI*0.75,Math.PI*1.75]){ const p=seP(92,108,2.4,t), s=vBox(group,p[0],38,p[1],24,10,1.2,new THREE.MeshStandardMaterial({color:0x111111,emissive:0x0d2238,emissiveIntensity:.6})); s.lookAt(0,30,0); } // twee grote schermen
+  const scrM=(()=>{ const fr=new THREE.MeshStandardMaterial({color:0x151617,roughness:.6}), t=canvasTex(480,200,g=>{ const gr=g.createLinearGradient(0,0,0,200); gr.addColorStop(0,'#1b3550'); gr.addColorStop(1,'#0b1824'); g.fillStyle=gr; g.fillRect(0,0,480,200);
+      g.fillStyle='#ffcc00'; g.fillRect(0,150,480,50); g.fillStyle='#d40511'; g.font='italic bold 40px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',240,177);
+      g.fillStyle='#ffffff'; g.font='bold 54px Arial,Helvetica,sans-serif'; g.fillText('DHL STADIUM',240,62); g.font='28px Arial,Helvetica,sans-serif'; g.fillStyle='#c8d6e4'; g.fillText('CAPE TOWN',240,112); g.strokeStyle='#0a0a0a'; g.lineWidth=8; g.strokeRect(0,0,480,200); });
+    const sc=new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.55,roughness:.4}); return [fr,fr,fr,fr,sc,fr]; })();
+  for(const t of [Math.PI*0.75,Math.PI*1.75]){ const p=seP(92,108,2.4,t), s=vBox(group,p[0],38,p[1],24,10,1.2,scrM); s.lookAt(0,30,0); } // twee grote schermen (voorkant: beeld met DHL-balk, rest zwart frame)
   buildDHLConcourse(group);
 }
 
