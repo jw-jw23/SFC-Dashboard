@@ -5081,9 +5081,9 @@ function dhlSeatBlk(){ if(dhlSeatBlk.m) return dhlSeatBlk.m; /* suitebalkons: zw
 function dhlSuiteGlass(rep){ /* glazen pui van een suite (foto's Header_Suites en suite-advertentie): zwarte kozijnen, vouwdeuren, erachter witte wanden, plafondverlichting en een tv; tussenwand per suite */
   const tx=canvasTex(256,128,g=>{ const gr=g.createLinearGradient(0,0,0,128); gr.addColorStop(0,'#d9dde0'); gr.addColorStop(.25,'#c4c9cd'); gr.addColorStop(1,'#8d9296'); g.fillStyle=gr; g.fillRect(0,0,256,128);
     g.fillStyle='#fff7df'; g.fillRect(20,6,216,5); g.fillStyle='#151719'; g.fillRect(150,40,52,30); g.fillStyle='#6d5b4a'; g.fillRect(30,86,90,18); g.fillStyle='#9a9ea2'; g.fillRect(0,0,10,128);
-    g.fillStyle='rgba(30,44,56,.42)'; g.fillRect(0,0,256,128); g.fillStyle='rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(40,0); g.lineTo(90,0); g.lineTo(20,128); g.lineTo(0,128); g.fill();
+    g.fillStyle='rgba(60,50,30,.30)'; g.fillRect(0,0,256,128); g.fillStyle='rgba(255,214,140,.22)'; g.fillRect(0,6,256,80); g.fillStyle='rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(40,0); g.lineTo(90,0); g.lineTo(20,128); g.lineTo(0,128); g.fill();
     g.fillStyle='#121315'; g.fillRect(0,0,256,6); g.fillRect(0,122,256,6); for(const x of [0,64,128,192]) g.fillRect(x,0,5,128); g.fillRect(253,0,3,128); });
-  tx.wrapS=THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.35,roughness:.15,metalness:.2,side:THREE.DoubleSide}); }
+  tx.wrapS=THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.5, /* warm verlichte suites (Jurre's foto 1, galerij 02) */roughness:.15,metalness:.2,side:THREE.DoubleSide}); }
 function dhlTier(group,o){ const G=DHLG, T=G.T, K=o.K||720, pos=[],col=[], sp=[],suv=[];
   const cT=new THREE.Color(o.tread||0xd2cec6), cR=new THREE.Color(o.riser||0xb6b2aa), cA=new THREE.Color(0xe4e1da), cS=new THREE.Color(0xc4c0b8);
   const P=(r,ph,y)=>[r*Math.cos(ph),y,r*Math.sin(ph)];
@@ -5277,6 +5277,8 @@ function buildDHL(group){
     if(c===0){ const dk=new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:.7,side:dbl}); /* oost: één glazen suitelaag op Level 05, daarboven een donkere band met installaties en dan de open gevel */
       for(const y of [20.5,25]){ dhlBand(group,off(84.3),ph=>MR(ph,y)-0.8,y,y,slabM,{K:720,has}); dhlBand(group,off(84.3),ph=>MR(ph,y)-0.8,y-0.45,y-0.45,slabM,{K:720,has,shadow:false}); dhlBand(group,off(84.3),off(84.3),y-0.55,y+0.35,slabM,{K:720,has}); }
       dhlBand(group,off(84.6),off(84.6),20.9,24.45,sGl,{K:720,has,rep:150}); dhlBand(group,off(84.5),off(84.5),25.35,26.6,dk,{K:720,has}); dhlBand(group,off(84.3),ph=>MR(ph,26.6)-0.8,26.6,26.6,slabM,{K:720,has}); }
+    if(c===Math.PI){ const tx=canvasTex(512,48,g=>{ g.fillStyle='#ffcc00'; g.fillRect(0,0,512,48); g.fillStyle='#d40511'; g.font='italic bold 36px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',128,26); g.fillText('DHL',384,26); g.fillRect(0,44,512,4); }); tx.wrapS=THREE.RepeatWrapping;
+      dhlBand(group,off(81.1),off(81.1),17.25,18.2,new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.4,roughness:.5,side:dbl}),{K:720,has,rep:60}); } /* west: geel DHL-lint onder de suitetoren, boven de middenring (galerijfoto 02, Jurre 8 dec) */
     LVc.forEach(([y,s0,s1,n,g],k)=>{ dhlBand(group,off(s0),ph=>MR(ph,y)-0.8,y,y,slabM,{K:720,has}); dhlBand(group,off(s0),ph=>MR(ph,y)-0.8,y-0.45,y-0.45,slabM,{K:720,has,shadow:false});
       dhlBand(group,off(s0),off(s0),y-0.55,y+(n?1.0:0.4),slabM,{K:720,has}); // vloerrand + borstwering
       if(!n) return; dhlTier(group,{F:off(s0),d:(s1-s0)/n,N:n,y0:y,rs:0.32,from,to,K:720,seatMat:dhlSeatBlk()}); dhlBand(group,off(g),off(g),y+n*0.32,LVc[k+1][0]-0.55,sGl,{K:720,has,rep:150});
@@ -5354,9 +5356,9 @@ function buildDHL(group){
   // --- dak: geëmailleerd glas buiten, 16 m brede ring van helder glas binnen, membraan aan de onderkant ---
   const R1=seE(76,86,2.2), R2=seE(59,70,2.2); /* dak loopt naar binnen nauwelijks op (binnenrand ca. 1,5 m boven de buitenrand; geschat uit galerijfoto 02, 8 dec) */ // luchtfoto z18 (gemeten t.o.v. het dakmidden): glazen binnenring 153 × 175 m buitenmaat, dakopening 118 × 142 m
   seRing(group,FT,HR,R1,t=>HR(t)+1.4,new THREE.MeshStandardMaterial({color:0xe2ebe8,roughness:.35,metalness:.1,side:dbl}),256);
-  seRing(group,R1,t=>HR(t)+1.4,R2,t=>HR(t)+1.6,new THREE.MeshStandardMaterial({color:0xcfe3ea,roughness:.05,metalness:.2,transparent:true,opacity:.38,side:dbl,depthWrite:false}),256,false);
+  seRing(group,R1,t=>HR(t)+1.4,R2,t=>HR(t)+1.6,new THREE.MeshStandardMaterial({color:0xe8f0f3,emissive:0x8fa0a8,roughness:.1,metalness:.1,transparent:true,opacity:.5,side:dbl,depthWrite:false}) /* glazen ring van onderen licht (galerij 02, foto's Jurre) */,256,false);
   { const gt=canvasTex(64,64,g=>{ g.fillStyle='#dfe6eb'; g.fillRect(0,0,64,64); g.fillStyle='#f7f8f8'; g.fillRect(0,0,5,64); g.fillRect(0,0,64,3); g.fillStyle='rgba(120,135,150,.25)'; g.fillRect(5,3,59,61); }); gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(288,9);
-    seRing(group,FT,t=>HR(t)-2.4,R1,t=>HR(t)-1.2,new THREE.MeshStandardMaterial({map:gt,roughness:.5,emissive:0xffffff,emissiveMap:gt,emissiveIntensity:.55,side:dbl}),256,false); } // onderzijde buitenste dakdeel: glas op een wit stalen raster (foto's Jurre 8 dec: het hele dak is van onderen een raster)
+    seRing(group,FT,t=>HR(t)-2.4,R1,t=>HR(t)-1.2,new THREE.MeshStandardMaterial({map:gt,roughness:.5,emissive:0xffffff,emissiveMap:gt,emissiveIntensity:.75,side:dbl}),256,false); } // onderzijde buitenste dakdeel: glas op een wit stalen raster (foto's Jurre 8 dec: het hele dak is van onderen een raster)
   seRing(group,R1,t=>HR(t)-1.2,R1,t=>HR(t)+1.4,white,256,false); // randligger tussen dicht dak en glazen ring
   { /* glazen binnenring van onderen: wit stalen raster (Google-foto's 2023-2025: radiale liggers met dwarsliggers, glas ertussen) */
     const wM=new THREE.MeshStandardMaterial({color:0xf2f2ef,roughness:.5,emissive:0x2a2a28,side:dbl}), Rf=f=>[76-17*f,86-16*f], yf=(t,f)=>HR(t)+1.4+0.4*f-0.32;
