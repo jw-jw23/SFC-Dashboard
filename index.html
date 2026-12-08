@@ -5009,10 +5009,10 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
 // tribunering in poolcoördinaten: per rij geknipt op de echte gangpaden (traptreden), keggen en trapgaten; stoelen als strook met stoeltextuur (zitting + rugleuning)
 function dhlSeatMat(){ if(dhlSeatMat.m) return dhlSeatMat.m;
   const tx=canvasTex(64,128,g=>{ g.clearRect(0,0,64,128); const rr=(x,y,w,h,r,c)=>{ g.fillStyle=c; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.fill(); };
-    rr(5,6,54,54,10,'#c9ced3'); g.fillStyle='rgba(0,0,0,.10)'; g.fillRect(5,44,54,16); // rugleuning (licht grijs, foto's 2021+)
-    rr(5,68,54,54,8,'#b9bec4'); g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(5,70,54,10); });
+    rr(5,6,54,54,10,'#d6dadd'); g.fillStyle='rgba(0,0,0,.10)'; g.fillRect(5,44,54,16); // rugleuning (licht grijs, foto's 2021+)
+    rr(5,68,54,54,8,'#c8ccd0'); g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(5,70,54,10); });
   tx.wrapS=THREE.RepeatWrapping; tx.colorSpace=THREE.SRGBColorSpace;
-  return dhlSeatMat.m=new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.7,side:THREE.DoubleSide}); }
+  return dhlSeatMat.m=new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.7,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.22,side:THREE.DoubleSide}); } /* foto's: stoelen ogen bijna wit, ook in de schaduw */
 function dhlTier(group,o){ const G=DHLG, T=G.T, K=o.K||720, pos=[],col=[], sp=[],suv=[];
   const cT=new THREE.Color(o.tread||0xd2cec6), cR=new THREE.Color(o.riser||0xb6b2aa), cA=new THREE.Color(0xe4e1da), cS=new THREE.Color(0xc4c0b8);
   const P=(r,ph,y)=>[r*Math.cos(ph),y,r*Math.sin(ph)];
@@ -5198,6 +5198,9 @@ function buildDHL(group){
   const ft=canvasTex(64,520,g=>{ g.fillStyle='#eef0f1'; g.fillRect(0,0,64,520); for(let y=0;y<520;y+=40){ const gr=g.createLinearGradient(0,y,0,y+40); gr.addColorStop(0,'#fbfcfc'); gr.addColorStop(.6,'#e3e7ea'); gr.addColorStop(1,'#c3cad0'); g.fillStyle=gr; g.fillRect(0,y,64,40); } g.fillStyle='rgba(170,178,186,.55)'; g.fillRect(0,0,2,520); }); // 13 horizontale banden met staande naden
   ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(60,1);
   seRing(group,t=>{ const p=FT(t), ph=Math.atan2(p[1],p[0]), r=G.MB(ph); return [r*Math.cos(ph),r*Math.sin(ph)]; },DHL_H+4,FT,HR,new THREE.MeshStandardMaterial({map:ft,roughness:.45,metalness:.1,emissive:0x303234,side:dbl}),256,false);
+  { /* binnenkant van de gevel: van binnen donker met witte stijlen (foto's: achter de bovenste rij zie je een donkere ruimte met kolommen) */
+    const it=canvasTex(128,64,g=>{ g.fillStyle='#34383c'; g.fillRect(0,0,128,64); g.fillStyle='#c9ccce'; g.fillRect(0,0,8,64); g.fillStyle='#2a2d30'; g.fillRect(8,40,120,24); }); it.wrapS=THREE.RepeatWrapping; it.repeat.set(64,1);
+    const m=seRing(group,t=>{ const p=FT(t), ph=Math.atan2(p[1],p[0]), r=G.MB(ph)-0.25; return [r*Math.cos(ph),r*Math.sin(ph)]; },DHL_H+4,t=>{ const p=FT(t); return [p[0]*0.995,p[1]*0.995]; },t=>HR(t)-0.3,new THREE.MeshStandardMaterial({map:it,roughness:.9,side:dbl}),256,false); }
   // blokbordjes: geel DHL-bord met bloknummer en een streep in de kleur van het vak op de stadionkaart (blauw W, groen N, rood O, geel Z)
   { const Z={B:'#3f7fc0',G:'#3f9a4a',R:'#a8262b',Y:'#f2c21c'}, items=[], ang=p=>Math.atan2(p[1],p[0]);
     const LOW=[[645,252],[705,258],[767,258],[843,258],[914,281],[965,282],[965,332],[992,384],[998,450],[998,519],[989,584],[955,634],[968,689],[909,677],[850,703],[768,703],[692,703],[606,703],[527,703],[446,703],[387,679],[330,688],[327,634],[304,584],[300,519],[301,452],[300,387],[323,329],[321,282],[380,280],[450,258],[528,258],[592,258]].map(p=>ang(BM(...p)));
@@ -5220,12 +5223,19 @@ function buildDHL(group){
   const R1=seE(76,86,2.2), R2=seE(59,70,2.2); // luchtfoto z18 (gemeten t.o.v. het dakmidden): glazen binnenring 153 × 175 m buitenmaat, dakopening 118 × 142 m
   seRing(group,FT,HR,R1,t=>HR(t)+3.2,new THREE.MeshStandardMaterial({color:0xe2ebe8,roughness:.35,metalness:.1,side:dbl}),256);
   seRing(group,R1,t=>HR(t)+3.2,R2,t=>HR(t)+3.6,new THREE.MeshStandardMaterial({color:0xcfe3ea,roughness:.05,metalness:.2,transparent:true,opacity:.38,side:dbl,depthWrite:false}),256,false);
-  seRing(group,FT,t=>HR(t)-2.4,R2,t=>HR(t)+0.4,new THREE.MeshStandardMaterial({color:0xd9d6cf,roughness:.6,emissive:0x55524c,side:dbl}),256,false); // membraan onderzijde (licht beige, foto's)
+  seRing(group,FT,t=>HR(t)-2.4,R1,t=>HR(t)+0.6,new THREE.MeshStandardMaterial({color:0xeeece8,roughness:.6,emissive:0x8a8882,side:dbl}),256,false); // onderzijde buitenste dakdeel: licht, dicht (foto's 2023-2025)
+  seRing(group,R1,t=>HR(t)+0.6,R1,t=>HR(t)+3.2,white,256,false); // randligger tussen dicht dak en glazen ring
+  { /* glazen binnenring van onderen: wit stalen raster (Google-foto's 2023-2025: radiale liggers met dwarsliggers, glas ertussen) */
+    const wM=new THREE.MeshStandardMaterial({color:0xf2f2ef,roughness:.5,emissive:0x2a2a28,side:dbl}), Rf=f=>[76-17*f,86-16*f], yf=(t,f)=>HR(t)+3.2+0.4*f-0.32;
+    for(let k=1;k<8;k++){ const f=k/8, [a2,b2]=Rf(f); seRing(group,seE(a2-0.22,b2-0.22,2.2),t=>yf(t,f),seE(a2+0.22,b2+0.22,2.2),t=>yf(t,f),wM,256,false); }
+    for(let i=0;i<144;i++){ const t=i/144*Math.PI*2, a2=R1(t), c2=R2(t); vBeam(group,[a2[0],yf(t,0),a2[1]],[c2[0],yf(t,1),c2[1]],0.22,0.45,wM); } }
   { const tx=canvasTex(512,64,g=>{ g.fillStyle='#ffcc00'; g.fillRect(0,0,512,64); g.fillStyle='#d40511'; g.font='italic bold 50px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',256,34); }); tx.wrapS=THREE.RepeatWrapping; tx.repeat.set(18,1);
-    seRing(group,R2,t=>HR(t)-1.0,R2,t=>HR(t)+0.4,new THREE.MeshStandardMaterial({map:tx,roughness:.6,side:dbl}),256,false); } // gele binnenrand van het dak met rode DHL-logo's (foto's 2021+)
+    seRing(group,R2,t=>HR(t)-2.6,R2,t=>HR(t)+0.4,new THREE.MeshStandardMaterial({map:tx,roughness:.6,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.45,side:dbl}),256,false);
+    const lt=canvasTex(256,16,g=>{ g.fillStyle='#3a3a3a'; g.fillRect(0,0,256,16); g.fillStyle='#fffbe8'; for(let x=4;x<256;x+=16) g.fillRect(x,3,9,10); }); lt.wrapS=THREE.RepeatWrapping; lt.repeat.set(90,1);
+    seRing(group,R2,t=>HR(t)-3.0,R2,t=>HR(t)-2.6,new THREE.MeshStandardMaterial({map:lt,emissive:0xffffff,emissiveMap:lt,emissiveIntensity:.9,side:dbl}),256,false); } // gele band ca. 3 m hoog met DHL-logo's, eronder een lichtlijn (foto's) // gele binnenrand van het dak met rode DHL-logo's (foto's 2021+)
   { const pts=[]; for(let i=0;i<=96;i++){ const t=i/96*Math.PI*2, p=FT(t); pts.push([p[0],HR(t)+0.2,p[1]]); } vTube(group,pts,0.9,steel); // drukring
     const pi=[]; for(let i=0;i<=96;i++){ const t=i/96*Math.PI*2, p=R2(t); pi.push([p[0],HR(t)+1.8,p[1]]); } vTube(group,pi,1.1,new THREE.MeshStandardMaterial({color:0x6c7075,metalness:.6,roughness:.4})); } // trekring
-  { const rib=new THREE.MeshStandardMaterial({color:0xc7cbce,metalness:.4,roughness:.5}); for(let i=0;i<72;i++){ const t=i/72*Math.PI*2, a=FT(t), b=R1(t), c=R2(t);
+  { const rib=new THREE.MeshStandardMaterial({color:0xf0f0ed,metalness:.2,roughness:.5,emissive:0x262624}); for(let i=0;i<72;i++){ const t=i/72*Math.PI*2, a=FT(t), b=R1(t), c=R2(t);
       vBeam(group,[a[0],HR(t)+0.4,a[1]],[b[0],HR(t)+3.5,b[1]],0.35,0.5,rib); vBeam(group,[b[0],HR(t)+3.5,b[1]],[c[0],HR(t)+3.9,c[1]],0.25,0.35,rib); } } // radiale spanten
   { const lightM=new THREE.MeshStandardMaterial({color:0xfffbe6,emissive:0xfff3c0,emissiveIntensity:.7}); for(let i=0;i<96;i++){ const t=i/96*Math.PI*2, p=seP(60,71,2.2,t), b=vBox(group,p[0],HR(t)+0.02,p[1],2.2,0.7,0.8,lightM); b.lookAt(0,HR(t)-12,0); } } // schijnwerpers in de binnenrand
   for(const t of [Math.PI*0.75,Math.PI*1.75]){ const p=seP(92,108,2.4,t), s=vBox(group,p[0],38,p[1],24,10,1.2,new THREE.MeshStandardMaterial({color:0x111111,emissive:0x0d2238,emissiveIntensity:.6})); s.lookAt(0,30,0); } // twee grote schermen
