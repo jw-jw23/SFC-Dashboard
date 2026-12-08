@@ -5242,18 +5242,22 @@ function buildDHL(group){
   // 360-foto blok 226 (2010): open voorstuk met schuine wangen en borstwering, daarachter een latei met een rond donkergrijs nummerbord; rijen lopen over de trap door
   const MIDA=DHL_BLK.mid.map(p=>{ const q=BM(...p); return Math.atan2(q[1],q[0]); }); // blokken 204–229 (stadionkaart)
   const vSign=(()=>{ const t=canvasTex(256,40,g=>{ g.fillStyle='#ffcc00'; g.fillRect(0,0,256,40); g.fillStyle='#d40511'; g.font='italic bold 32px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',128,22); }); return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.3,roughness:.6}); })();
-  { const stepM=new THREE.MeshStandardMaterial({color:0xc9c5bd,roughness:.9}), wallM=new THREE.MeshStandardMaterial({color:0xdedad3,roughness:.85}), discs=[];
+  { const stepM=new THREE.MeshStandardMaterial({color:0xc9c5bd,roughness:.9}), wallM=new THREE.MeshStandardMaterial({color:0xdedad3,roughness:.85}), discs=[], wallRail=new THREE.MeshStandardMaterial({color:0xb8bcbf,metalness:.6,roughness:.35}), tunM=new THREE.MeshStandardMaterial({color:0x9a9c9e,emissive:0x3c3b37,roughness:.95,side:dbl}), tunW=new THREE.MeshStandardMaterial({color:0x8d8f90,roughness:.95,side:dbl});
     const i0=Math.ceil(G.VR0/G.D2-1e-6), i1=Math.floor((G.VR1+0.01)/G.D2)-1, iC=i0+4;
     for(const v of G.VOM){ const F=G.F2(v), rs=G.RS2(v), r0=F+i0*G.D2, rc=F+iC*G.D2, r1=F+(i1+1)*G.D2, yT=r=>G.Y2+((r-F)/G.D2)*rs, ySof=r=>G.Y2-0.6+((r-F)/G.D2)*rs, c=Math.cos(v), s=Math.sin(v), tx=-s, tz=c;
       const at=(r,o,y)=>[r*c+tx*o,y,r*s+tz*o];
       const wall=(ra0,rb0,top)=>{ for(const sd of [-1,1]){ const pos=[], o=sd*VH; for(let k=0;k<6;k++){ const ra=ra0+(rb0-ra0)*k/6, rb=ra0+(rb0-ra0)*(k+1)/6; pos.push(...at(ra,o,ySof(ra)),...at(ra,o,top(ra)),...at(rb,o,ySof(rb)), ...at(ra,o,top(ra)),...at(rb,o,top(rb)),...at(rb,o,ySof(rb))); } vMesh(group,vGeo(pos),wallM); } };
-      const yRf=Math.max(yT(r0)+2.5,yT(rc)+rs+1.0); /* kastje met plat dak op stahoogte */
-      wall(r0,rc,()=>yRf); wall(rc,r1,r=>yT(r)); // open voorstuk met borstwering, overdekt deel tot onder de rijen
-      { const sb=vBox(group,...at(r0+0.1,0,yRf+0.32),G.VW+0.3,0.64,0.22,vSign); sb.rotation.y=ry(v); }
-      vBeam(group,at(r0,0,yRf+0.06),at(rc,0,yRf+0.06),G.VW+0.3,0.12,wallM); // dak van het vom-kastje (foto Gallery_10: witte kastjes) // geel DHL-bord boven op het vomitorium (foto Gallery_10)
+      wall(r0,rc,r=>yT(r)+0.15); wall(rc,r1,r=>yT(r)); /* open sleuf zonder dak: wangen lopen met de tribune mee (360-foto blok 226, Gallery_10; 8 dec, het dakje was fout) */
       const LBv=G.LB(v), rS=Math.max(r0+0.2,LBv+1.4), yE=yT(r0), yL=(DHL_H+yE)/2, rL=Math.max(r1+1.0,rS+6.6), run=rL-rS, n=Math.round((yL-DHL_H)/0.17), hs=(yL-DHL_H)/n, ts=run/n, ts2=(rL-r0)/n, yB=r=>yE-(r-r0)*(yE-yL)/(rL-r0), yLint=yB(rc)+2.4;
       { const pos=[], quad=(r,ya,yb)=>pos.push(...at(r,-VH,ya),...at(r,-VH,yb),...at(r,VH,ya), ...at(r,-VH,yb),...at(r,VH,yb),...at(r,VH,ya)); quad(r0,ySof(r0),yT(r0)); quad(rc,yLint,G.Y2+iC*rs); quad(r1,ySof(r1),yT(r1)); vMesh(group,vGeo(pos),wallM); } // voorwand, latei, achterrand
-      { let bi=0,bd=9; MIDA.forEach((a,k)=>{ const d=aD(a,v); if(d<bd){ bd=d; bi=k; } }); discs.push({nr:String(204+bi),p:at(rc-0.03,0,(yLint+G.Y2+(iC+1)*rs)/2),v}); }
+      { const top=G.Y2+iC*rs, sb=vBox(group,...at(rc-0.08,0,(yLint+top)/2),G.VW-0.2,Math.max(0.3,top-yLint-0.08),0.1,vSign); sb.rotation.y=ry(v); /* geel DHL-bord op de latei (Gallery_10) */
+        for(const sd of [-1,1]){ const o=sd*(VH-0.12); vBeam(group,at(r0,o,yE+0.95),at(rc-0.2,o,yB(rc-0.2)+0.95),0.05,0.05,wallRail); vBeam(group,at(r0-0.1,sd*(VH+0.05),yT(r0)+1.1),at(rc,sd*(VH+0.05),yT(rc)+1.1),0.05,0.05,wallRail); } /* leuningen langs de wangen (360-foto) */
+        for(let k=0;k<=4;k++) vBox(group,...at(rc+0.15,-VH+k*VH/2,top+0.55),0.05,1.1,0.05,wallRail); vBeam(group,at(rc+0.15,-VH,top+1.1),at(rc+0.15,VH,top+1.1),0.05,0.05,wallRail); vBeam(group,at(rc+0.15,-VH,top+0.6),at(rc+0.15,VH,top+0.6),0.04,0.04,wallRail); } /* stalen hek boven op de latei (360-foto) */
+      { const ce=[], cw=[], seg=6, bot=r=>r>LBv+0.1?DHL_H:Math.max(DHL_H,yB(r)-2.2); for(let k=0;k<seg;k++){ const ra=rc+(r1-rc)*k/seg, rb=rc+(r1-rc)*(k+1)/seg; ce.push(...at(ra,-VH,yLint),...at(rb,-VH,yLint),...at(ra,VH,yLint), ...at(rb,-VH,yLint),...at(rb,VH,yLint),...at(ra,VH,yLint));
+          for(const o of [-VH,VH]) cw.push(...at(ra,o,bot(ra)),...at(ra,o,yLint),...at(rb,o,bot(rb)), ...at(ra,o,yLint),...at(rb,o,yLint),...at(rb,o,bot(rb)), ...at(ra,o,yLint),...at(ra,o,ySof(ra)),...at(rb,o,yLint), ...at(ra,o,ySof(ra)),...at(rb,o,ySof(rb)),...at(rb,o,yLint)); }
+        cw.push(...at(r1,-VH,yLint),...at(r1,-VH,ySof(r1)),...at(r1,VH,yLint), ...at(r1,-VH,ySof(r1)),...at(r1,VH,ySof(r1)),...at(r1,VH,yLint));
+        vMesh(group,vGeo(ce),tunM); vMesh(group,vGeo(cw),tunW); } /* tunnel achter de latei: vlak donker plafond + wanden (360-foto blok 226: donkere gang naar het hek); bovenzijde dicht tot de tribune */
+      { let bi=0,bd=9; MIDA.forEach((a,k)=>{ const d=aD(a,v); if(d<bd){ bd=d; bi=k; } }); discs.push({nr:String(204+bi),p:at(rc+0.1,0,G.Y2+iC*rs+0.42),v}); /* rond bord boven het DHL-bord, tegen het hek (Gallery_10) */ }
       for(const [o,up] of [[-VH/2,1],[VH/2,-1]]){ for(let k=0;k<n;k++){ const y0=up>0?DHL_H:yL, ytop=y0+(k+1)*hs, r=up>0?(rS+ts*(k+0.5)):(rL-ts2*(k+0.5)), yb=r>LBv+0.1?DHL_H:ytop-0.6; // boven de achterste rijen van de onderring: alleen een trapplaat
           const b=vBox(group,...at(r,o,(yb+ytop)/2),VH-0.1,ytop-yb,(up>0?ts:ts2)+0.01,stepM); b.rotation.y=ry(v); } }
       const lb=vBox(group,...at(rL+0.9,0,yL-0.15),G.VW,0.3,1.8,stepM); lb.rotation.y=ry(v); // bordes onder de ring
@@ -5283,7 +5287,10 @@ function buildDHL(group){
       dhlBand(group,off(s0),off(s0),y-0.55,y+(n?1.0:0.4),slabM,{K:720,has}); // vloerrand + borstwering
       if(!n) return; dhlTier(group,{F:off(s0),d:(s1-s0)/n,N:n,y0:y,rs:0.32,from,to,K:720,seatMat:dhlSeatBlk()}); dhlBand(group,off(g),off(g),y+n*0.32,LVc[k+1][0]-0.55,sGl,{K:720,has,rep:150});
       for(let j=-9;j<=9;j++){ const ph=c+j*3.2*DEG, R=off(g)(ph); const b=vBox(group,R*Math.cos(ph),(y+n*0.32+LVc[k+1][0]-0.55)/2,R*Math.sin(ph),0.25,LVc[k+1][0]-0.55-y-n*0.32,0.25,slabM); } });
-    for(const e of [from,to]){ const pos=[], r0=off(81)(e), ra=MR(e,17.2)-0.8, rb=MR(e,yTop)-0.8; pos.push(...P(r0,e,17.2),...P(r0,e,yTop),...P(ra,e,17.2), ...P(r0,e,yTop),...P(rb,e,yTop),...P(ra,e,17.2)); vMesh(group,vGeo(pos),slabM); } } // kopwanden
+    for(const e of [from,to]){ const pos=[], r0=off(81)(e), eo=e+(e<c?-1:1)*0.4*DEG, u0=G.C5(eo)-0.8, yU=Math.max(17.2,26.0), M=40, ed=[]; /* kopwand volgt het profiel van de aansluitende hoek-bovenring (schuin oplopend, Header-foto + galerij 02) i.p.v. een volle verticale wand */
+      for(let k=0;k<=M;k++){ const y=17.2+(yTop-17.2)*k/M, rf=MR(e,y)-0.8, ri=y<=yU?r0:Math.max(r0,u0+(y-yU)/0.55*G.D2); ed.push([Math.min(ri,rf-0.05),rf]); }
+      for(let k=0;k<M;k++){ const ya=17.2+(yTop-17.2)*k/M, yb=17.2+(yTop-17.2)*(k+1)/M, [ia,fa]=ed[k], [ib,fb]=ed[k+1]; pos.push(...P(ia,e,ya),...P(ib,e,yb),...P(fa,e,ya), ...P(ib,e,yb),...P(fb,e,yb),...P(fa,e,ya)); }
+      vMesh(group,vGeo(pos),slabM); } } // kopwanden
   // --- vloeren: open omloop Level 02 (van de onderring tot de gevel) en de open bovenomloop Level 06 op de kopse kanten ---
   dhlBand(group,ph=>G.LB(ph)-0.05,ph=>G.seR(122,136,2.2,ph),DHL_H,DHL_H,new THREE.MeshStandardMaterial({color:0xb4b0a8,roughness:.95,side:dbl}),{K:720});
   // --- kopse kanten en hoeken (plattegronden Level 05 en 07, foto Stadium_Bowl_Gallery_10): suitering Level 05 met balkon (2 rijen zwarte stoelen) en glazen pui; daarboven de bovenring (blokken 3xx) die tot over de suites hangt ---
