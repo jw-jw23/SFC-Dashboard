@@ -5255,7 +5255,7 @@ function buildDHL(group){
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals();
     const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.6,side:dbl}))); }
   // --- suites op de lange zijden (Level 05–08, plattegronden): per laag een balkon met 3–5 rijen stoelen, glazen pui en vloerplaat ---
-  const off=R=>ph=>G.F2(ph)+(R-67.6), FTp=ph=>G.seR(132,146,2.2,ph), HRp=ph=>44+3*Math.cos(2*ph), MR=(ph,y)=>y<=DHL_H+4?G.G(ph):G.MB(ph)+(FTp(ph)-G.MB(ph))*(y-DHL_H-4)/(HRp(ph)-DHL_H-4);
+  const off=R=>ph=>G.F2(ph)+(R-67.6), FTp=ph=>G.seR(132,146,2.2,ph), HRp=ph=>44+3*Math.cos(2*ph), MR=(ph,y)=>{ if(y<=DHL_H+4) return G.G(ph); const f=Math.min(1,(y-DHL_H-4)/(HRp(ph)-DHL_H-4)); return G.MB(ph)+(FTp(ph)-G.MB(ph))*(1-(1-f)*(1-f)); }; /* gevelprofiel: onderaan schuin naar buiten, bovenaan verticaal (foto's vanaf zee en Signal Hill) */
   const glassM=new THREE.MeshStandardMaterial({color:0x2b3a46,roughness:.08,metalness:.6,emissive:0x0b141c,side:dbl}), slabM=new THREE.MeshStandardMaterial({color:0xecebe7,roughness:.6,side:dbl});
   const sGl=dhlSuiteGlass(), blkM=new THREE.MeshStandardMaterial({color:0x151618,roughness:.5});
   const LV=[[20.5,84.3,87.1,3,87.4],[25.0,84.4,87.1,3,91.7],[29.5,87.4,91.7,5,93.5],[34.0,89.8,92.9,4,95.0],[38.5,92,92,0,0]];
@@ -5297,15 +5297,27 @@ function buildDHL(group){
       const fw=vBox(group,...at(r0,0,yF-0.6+(UY+3*URS-yF+0.6)/2),G.VW,0.6,0.2,wallW); fw.rotation.y=ry(v); } }
   { const cM=new THREE.MeshStandardMaterial({color:0xd6d2ca,roughness:.8}); for(let i=0;i<56;i++){ const ph=i/56*G.T, r=G.MB(ph)-3.2; vBox(group,r*Math.cos(ph),(DHL_H+25)/2,r*Math.sin(ph),1.1,25-DHL_H,1.1,cM,ry(ph)); } } // kolommen onder de bovenomloop
   // --- gevel: glazen pui op Level 02, daarboven het zilverkleurige glasvezelmembraan op V-kolommen (plattegrond L02: pui W ~113 m, N ~120 m) ---
-  dhlBand(group,G.G,G.G,DHL_H,DHL_H+4,dark,{K:384});
+  { /* pui op Level 02 (foto Header_02_Podium): betonnen kolommen en wanden, openingen met gegalvaniseerde traliehekken, donker glas, groene bordjes; ritme geschat */
+    const pt=canvasTex(512,128,g=>{ g.fillStyle='#b9b3a8'; g.fillRect(0,0,512,128); const gr=g.createLinearGradient(0,0,0,128); gr.addColorStop(0,'rgba(0,0,0,.25)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,512,128);
+      g.fillStyle='#2a2e33'; g.fillRect(70,14,150,114); g.fillStyle='#8d9296'; for(let x=72;x<220;x+=7) g.fillRect(x,14,2.5,114); g.fillRect(70,14,150,4); g.fillRect(70,70,150,3); // traliehek
+      g.fillStyle='#0f1820'; g.fillRect(300,10,170,118); g.fillStyle='rgba(120,150,170,.25)'; g.fillRect(300,10,170,30); g.fillStyle='#22272c'; for(const x of [300,356,412,466]) g.fillRect(x,10,4,118); // glas
+      g.fillStyle='#1f7a3d'; g.fillRect(236,40,46,14); g.fillStyle='#fff'; g.fillRect(240,44,8,6); g.fillRect(256,44,8,6); g.fillRect(272,44,6,6); // groene bordjes
+      g.fillStyle='#a59f94'; g.fillRect(0,0,20,128); g.fillRect(490,0,22,128); });
+    pt.wrapS=THREE.RepeatWrapping; dhlBand(group,G.G,G.G,DHL_H,DHL_H+4,new THREE.MeshStandardMaterial({map:pt,roughness:.85,side:dbl}),{K:384,rep:64}); }
   dhlBand(group,G.G,G.MB,DHL_H+4,DHL_H+4,white,{K:384}); // onderrand van de gevel
+  { const dl=new THREE.MeshStandardMaterial({color:0xfffbea,emissive:0xfff1c8,emissiveIntensity:1}); for(let i=0;i<150;i++){ const ph=i/150*G.T, r=(G.G(ph)+G.MB(ph))/2; vBox(group,r*Math.cos(ph),DHL_H+3.95,r*Math.sin(ph),0.35,0.06,0.35,dl,ry(ph)); } } // inbouwspots in de onderrand (foto Header_02_Podium)
+  { const ph=Math.atan2(...(p=>[p[0],p[1]])(BM(...DHL_BLK.mid[3]))), r=G.G(ph)-0.05, t=canvasTex(512,170,g=>{ g.fillStyle='#ffcc00'; g.fillRect(0,0,512,170); g.fillStyle='#d40511'; g.font='italic bold 64px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.fillText('DHL',150,92); g.font='44px Arial,Helvetica,sans-serif'; g.fillText('STADIUM',360,90); g.font='bold 30px Arial,Helvetica,sans-serif'; g.fillText('WELCOMES YOU',256,140); });
+    const b=new THREE.Mesh(new THREE.PlaneGeometry(11,3.6),new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.3,roughness:.7,side:dbl})); b.position.set(r*Math.cos(ph)+Math.cos(ph)*0.2,DHL_H+1.9,r*Math.sin(ph)+Math.sin(ph)*0.2); b.rotation.y=-ph-Math.PI/2+Math.PI; group.add(b); } // geel welkomstdoek op de pui bij vak 207 (foto Header_02_Podium; plek bij benadering)
   { const vm=new THREE.MeshStandardMaterial({color:0xe9eaeb,roughness:.5}); for(let i=0;i<64;i++){ const ph=i/64*G.T, r=G.MB(ph)-0.6, b=vBox(group,r*Math.cos(ph),DHL_H+2,r*Math.sin(ph),0.5,4,0.5,vm); b.rotation.z=(i%2?0.35:-0.35); b.rotation.y=-ph; } }
   const ft=canvasTex(64,520,g=>{ g.fillStyle='#eef0f1'; g.fillRect(0,0,64,520); for(let y=0;y<520;y+=40){ const gr=g.createLinearGradient(0,y,0,y+40); gr.addColorStop(0,'#fbfcfc'); gr.addColorStop(.6,'#e3e7ea'); gr.addColorStop(1,'#c3cad0'); g.fillStyle=gr; g.fillRect(0,y,64,40); } g.fillStyle='rgba(170,178,186,.55)'; g.fillRect(0,0,2,520); }); // 13 horizontale banden met staande naden
   ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(60,1);
-  seRing(group,t=>{ const p=FT(t), ph=Math.atan2(p[1],p[0]), r=G.MB(ph); return [r*Math.cos(ph),r*Math.sin(ph)]; },DHL_H+4,FT,HR,new THREE.MeshStandardMaterial({map:ft,roughness:.45,metalness:.1,emissive:0x303234,side:dbl}),256,false);
+  const FP=(t,f,o=0)=>{ const p=FT(t), ph=Math.atan2(p[1],p[0]), rB=G.MB(ph), rF=Math.hypot(p[0],p[1]), r=rB+(rF-rB)*(1-(1-f)*(1-f))+o; return [r*Math.cos(ph),r*Math.sin(ph)]; }, FY=(t,f)=>DHL_H+4+(HR(t)-DHL_H-4)*f;
+  { /* membraan als 13 overlappende banden (schubben): onderrand van elke band steekt 0,5 m uit over de band eronder (foto's Header_02_Podium, Commons) */
+    ft.repeat.set(60,1/13); const fm=new THREE.MeshStandardMaterial({map:ft,roughness:.45,metalness:.1,emissive:0x4a4c4e,side:dbl});
+    for(let k=0;k<13;k++){ const f0=k/13, f1=(k+1)/13; const m=seRing(group,t=>FP(t,f0,0.5),t=>FY(t,f0)-0.15,t=>FP(t,f1),t=>FY(t,f1),fm,256,false); m.geometry.attributes.uv.array.forEach((v,i,a)=>{ if(i%2) a[i]=k+v; }); } }
   { /* binnenkant van de gevel: van binnen donker met witte stijlen (foto's: achter de bovenste rij zie je een donkere ruimte met kolommen) */
     const it=canvasTex(128,64,g=>{ g.fillStyle='#34383c'; g.fillRect(0,0,128,64); g.fillStyle='#c9ccce'; g.fillRect(0,0,8,64); g.fillStyle='#2a2d30'; g.fillRect(8,40,120,24); }); it.wrapS=THREE.RepeatWrapping; it.repeat.set(64,1);
-    const m=seRing(group,t=>{ const p=FT(t), ph=Math.atan2(p[1],p[0]), r=G.MB(ph)-0.25; return [r*Math.cos(ph),r*Math.sin(ph)]; },DHL_H+4,t=>{ const p=FT(t); return [p[0]*0.995,p[1]*0.995]; },t=>HR(t)-0.3,new THREE.MeshStandardMaterial({map:it,roughness:.9,side:dbl}),256,false); }
+    for(let k=0;k<6;k++){ const f0=k/6, f1=(k+1)/6; seRing(group,t=>FP(t,f0,-0.6),t=>FY(t,f0),t=>FP(t,f1,-0.6),t=>Math.min(FY(t,f1),HR(t)-0.3),new THREE.MeshStandardMaterial({map:it,roughness:.9,side:dbl}),256,false); } }
   // blokbordjes: geel DHL-bord met bloknummer en een streep in de kleur van het vak op de stadionkaart (blauw W, groen N, rood O, geel Z)
   { const Z={B:'#3f7fc0',G:'#3f9a4a',R:'#a8262b',Y:'#f2c21c'}, items=[], ang=p=>Math.atan2(p[1],p[0]);
     const LOW=DHL_BLK.low.map(p=>ang(BM(...p)));
