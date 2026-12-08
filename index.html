@@ -1292,7 +1292,6 @@ body.mob .hbtn{width:36px}
   <div id="mdd"></div>
   <div class="pill" id="venuePill">Danie Craven Stadium</div>
   <div id="vdd"></div>
-  <div class="pill" id="userPill" style="display:none"></div>
   <div class="pill sync" id="syncPill" style="display:none"></div>
   <div id="clock">--:--</div>
   <button class="editbtn" id="editBtn">✎ Edit</button>
@@ -2005,7 +2004,7 @@ function flowSpots(){ // vaste stipjes: zittend op de tribune (During), verzamel
 function flowSeatsAth(n,rn){ const out=[], S=[
     [ 'W',18,.85,.45,1.2,0,118,14],[ 'W',18,.95,.6,10.8,18,118,12],[ 'E',18,.85,.45,1.2,0,118,13],[ 'E',18,.95,.6,10.8,18,118,11],[ 'N',26,.9,.42,1.0,0,84,8],[ 'S',48,.95,.4,.8,0,84,22] ], wsum=S.reduce((a,q)=>a+q[7],0);
   for(let i=0;i<n;i++){ let r=rn()*wsum, q=S[0]; for(const x of S){ if(r<x[7]){ q=x; break; } r-=x[7]; }
-    const [s,rows,rd,rs,y0,x0,len]=q, row=Math.floor(rn()*rows), xl=x0+row*rd+rd*.6, y=y0+row*rs+(s==='S'||s==='N'?0:0)+0.02;
+    const [s,rows,rd,rs,y0,x0,len]=q, WK=(s==='N'||s==='S')?[10,11,12]:(x0===0?[7,8]:[]); let row=Math.floor(rn()*rows); while(WK.includes(row)) row=Math.floor(rn()*rows); /* geen zittende stip op het dwarspad (buildAthlone walk-rijen) */ const xl=x0+row*rd+rd*.6, y=y0+row*rs+(s==='S'||s==='N'?0:0)+0.02;
     let L=len; if(s==='S') L=2*Math.min(42,Math.sqrt(Math.max(0,52*52-(row*0.95)**2)));
     const zl=(rn()-.5)*(L-3);
     const p = s==='W'?[-38-xl,-zl] : s==='E'?[38+xl,zl] : s==='N'?[zl,-62-xl] : [-zl,63+xl];
@@ -2925,7 +2924,7 @@ function applyRoleUI(){
     : r==='partner' ? 'Everything is shared online: your changes to the match plans are seen by everyone at once. Export downloads a JSON backup.'
     : 'You can view the plans; changes are made by Byers/SFC. Export downloads a JSON copy.';
   const pillHtml = r==='steward' ? `👤 Steward${i.until?' · until '+new Date(i.until).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''} <span class="car">▾</span>` : `👤 ${esc(i.label||'')} <span class="car">▾</span>`;
-  ['#userPill','#menuUser'].forEach(q=>{ const p=$(q); if(p){ p.style.display=''; p.innerHTML=pillHtml; } });
+  ['#menuUser'].forEach(q=>{ const p=$(q); if(p){ p.style.display=''; p.innerHTML=pillHtml; } }); // header-knop weg (Jurre 8 dec): account zit in Menu
   if(!$('#menu').classList.contains('hide')) renderMenu();
 }
 function userMenu(){
@@ -2936,7 +2935,7 @@ function userMenu(){
   if(r==='admin'||r==='partner') h+=`<button data-a="links">🔗 Steward links</button>`;
   if(r==='steward') h+=`<button data-a="exit">Leave steward view</button>`;
   else h+=`<button data-a="pw">🔑 Change my password</button><button data-a="out">Sign out</button>`;
-  d.innerHTML=h; d.classList.toggle('show'); const src=$('#menu').classList.contains('hide')?$('#userPill'):$('#menuUser'); const rc=src.getBoundingClientRect(); d.style.top=(rc.bottom+8)+'px'; d.style.right=Math.max(8,innerWidth-rc.right)+'px';
+  d.innerHTML=h; d.classList.toggle('show'); const src=$('#menuUser'); const rc=src.getBoundingClientRect(); d.style.top=(rc.bottom+8)+'px'; d.style.right=Math.max(8,innerWidth-rc.right)+'px';
   d.querySelectorAll('button').forEach(b=>b.onclick=()=>{ d.classList.remove('show'); const a=b.dataset.a;
     if(a==='people') Acct.people(); else if(a==='links') Acct.links(); else if(a==='exit') Auth.exitSteward(); else if(a==='out') Auth.signOut(); else if(a==='pw') Acct.password(); });
 }
@@ -3053,7 +3052,7 @@ const Acct = (()=>{
 })();
 $('#acctClose').onclick=()=>Acct.close();
 $('#acct').onclick=e=>{ if(e.target.id==='acct') Acct.close(); };
-$('#userPill').onclick=userMenu; $('#menuUser').onclick=userMenu;
+$('#menuUser').onclick=userMenu;
 
 /* ============ START ============ */
 renderLib(); renderMenu(); Auth.start();
@@ -3296,9 +3295,6 @@ function buildDanieCraven(group, scenery){
     if(part){ const [x,z]=ovalPt(th, dd>0 ? dTop+e*DC.tread : 1.2+r*DC.tread); return [x, dy<0 ? 1.1+(r-1)*DC.rise : yTop+e*DC.rise, z]; }
     const [x,z]=ovalPt(th, top?1.2+r*DC.tread+dd : dTop+e*DC.tread); return [x, top?1.1+r*DC.rise+dy : yTop+e*DC.rise, z]; });
   const dTop=1.2+DC.rows*DC.tread, yTop=1.1+(DC.rows-1)*DC.rise, dLip=dTop+2.5, dFoot=dLip+DC.bank, dFence=dFoot+2.5;
-  // tijdelijk (Jurre, 30 nov): vaknummers 1-6 zodat we weten waar we het over hebben; verborgen tijdens rondlopen
-  for(const [n,th,dd,yy] of [[2,-2.0,0.55,4],[3,-1.12,0.55,4],[4,0,0.55,4],[5,1.12,0.7,6],[6,2.0,0.7,6]]){ const [x,z]=ovalB(th,dTop*dd); const s=labelSprite(' '+n+' ','#6e0c2c','#ffffff',3.2); s.material.depthTest=true; s.visible=true; s.userData.secLbl=true; s.userData.noLift=true; s.position.set(x,yTop+yy+6,z); group.add(s); }
-  { const s=labelSprite(' 1 ','#6e0c2c','#ffffff',3.2); s.material.depthTest=true; s.visible=true; s.userData.secLbl=true; s.userData.noLift=true; s.position.set(-49,20,0); group.add(s); }
   // ---- maaiveld (foto's 27 nov 2026): de oostkant is in de helling gegraven. Achter het looppad aan de lange oostkant een gegalvaniseerde leuning en een kort grastalud
   // (ca. 2,6 m) naar het hoger gelegen oefenveld; in de noordoostbocht een muur van betonnen stapelblokken met daarachter de begroeide helling; verder oostelijk loopt de berg op.
   const S01=v=>{ v=Math.min(1,Math.max(0,v)); return v*v*(3-2*v); };
@@ -5439,27 +5435,46 @@ function buildAthlone(group){
   { const pg=new THREE.PlaneGeometry(74,118); const uv=pg.attributes.uv; for(let i=0;i<uv.count;i++){ uv.setX(i,(3+uv.getX(i)*74)/80); uv.setY(i,(1+uv.getY(i)*118)/120); } const pm=new THREE.Mesh(pg,new THREE.MeshStandardMaterial({map:pitchTexture(),roughness:.95})); pm.rotation.x=-Math.PI/2; pm.position.y=0.05; pm.receiveShadow=true; group.add(pm); } vAds(group,35.8,57);
   // kleuren volgens foto's: goudgele stoelen, kaal beton, witte vakwerkbogen, dak met donkere onderkant
   const concM=new THREE.MeshStandardMaterial({color:0xbdb8b0,roughness:.9}), glassM=new THREE.MeshStandardMaterial({color:0x3d5f78,roughness:.12,metalness:.5}), orangeM=new THREE.MeshStandardMaterial({color:0xe08a1e,roughness:.7});
-  const seatA=new THREE.MeshStandardMaterial({color:0xd8a83a,roughness:.75}), seatB=new THREE.MeshStandardMaterial({color:0xc99a33,roughness:.75}), seatC=new THREE.MeshStandardMaterial({color:0xd0703a,roughness:.75});
+  // stoelen (Wikimedia-foto's WXV 24 okt 2026 + luchtfoto z20): lichtgrijze kuipstoelen op beton, niet meer goudgeel; blauwe stoelen op het suitebalkon van de westtribune
+  const seatTx=(col,bk)=>{ const t=canvasTex(64,64,c=>{ c.fillStyle='#b5b0a7'; c.fillRect(0,0,64,64); c.fillStyle='rgba(0,0,0,.18)'; c.fillRect(20,4,36,57); c.fillStyle=col; c.fillRect(22,5,22,54); c.fillStyle=bk; c.fillRect(44,4,9,56); c.fillStyle='rgba(255,255,255,.18)'; c.fillRect(22,5,22,4); }); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; };
+  const seatA=new THREE.MeshStandardMaterial({map:seatTx('#dededa','#c9c9c5'),roughness:.8}), seatB=new THREE.MeshStandardMaterial({map:seatTx('#d5d5d1','#c1c1bd'),roughness:.8}), seatC=seatA, seatBlue=new THREE.MeshStandardMaterial({map:seatTx('#35589a','#27447a'),roughness:.7});
+  const stairM=new THREE.MeshStandardMaterial({color:0xcac6be,roughness:.9}), railM=new THREE.MeshStandardMaterial({color:0x9a9ea1,metalness:.6,roughness:.4}), postM=new THREE.MeshStandardMaterial({color:0x1d1f21,metalness:.3,roughness:.6}), panelM=new THREE.MeshStandardMaterial({color:0x8fa3b8,roughness:.6}), vdM=new THREE.MeshStandardMaterial({color:0x101010}), exM2=new THREE.MeshStandardMaterial({color:0x1f9d55,emissive:0x1f9d55,emissiveIntensity:.8}), signM=new THREE.MeshStandardMaterial({color:0xf2f2ee,roughness:.6});
+  const seatUV=(geo,L)=>{ const uv=geo.attributes.uv; for(let i=8;i<12;i++) uv.setY(i,uv.getY(i)*L/0.5); uv.needsUpdate=true; return geo; }; // bovenvlak (+y) van een BoxGeometry = vertices 8-11: 1 stoel per 0,5 m
   const stepM=(m)=>[concM,concM,m,concM,concM,concM]; // alleen de bovenkant van een trede in stoelkleur, zijkanten beton
-  const tiers=(g,len,rows,x0,y0,rd,rs,mats,lenF,ho)=>{ for(let r=0;r<rows;r++){ const h=y0+r*rs, L=lenF?lenF(r):len, T=ho&&h>ho?rs+0.55:h; const b=new THREE.Mesh(new THREE.BoxGeometry(rd,T,L),stepM(mats[r%mats.length])); b.position.set(x0+r*rd+rd/2,h-T/2,0); b.castShadow=true; b.receiveShadow=true; g.add(b);
-      if(ho&&h>ho&&r%6===5) for(let z=-L/2+4;z<=L/2-4;z+=8) vBox(g,x0+r*rd+rd/2,(h-T)/2,z,0.6,h-T,0.6,concM);
-      if(r%2===0) vBox(g,x0+r*rd+rd/2,h+0.02,0,rd*0.95,0.06,L,concM); } }; // looppad tussen de rijen
+  // o: walk = rijen die een vlak dwarspad vormen (op hoogte van de eerste), aisles = [[z,rij van,rij tot]] trappen met leuning, front = hoogte hek aan de voorkant, wrail = paneelmateriaal leuning dwarspad
+  const tiers=(g,len,rows,x0,y0,rd,rs,mats,lenF,ho,o)=>{ o=o||{}; const W=o.walk||[], w0=W.length?Math.min(...W):-1, Lr=r=>lenF?lenF(r):len, H=r=>y0+(W.includes(r)?w0:r)*rs;
+    for(let r=0;r<rows;r++){ const isW=W.includes(r), h=H(r), L=Lr(r), T=ho&&h>ho?rs+0.55:h; const geo=new THREE.BoxGeometry(rd,T,L); if(!isW) seatUV(geo,L); const b=new THREE.Mesh(geo,isW?concM:stepM(mats[r%mats.length])); b.position.set(x0+r*rd+rd/2,h-T/2,0); b.castShadow=true; b.receiveShadow=true; g.add(b);
+      if(ho&&h>ho&&r%6===5) for(let z=-L/2+4;z<=L/2-4;z+=8) vBox(g,x0+r*rd+rd/2,(h-T)/2,z,0.6,h-T,0.6,concM); }
+    // trappen in de gangpaden: elke rij een betonnen trede over de stoelen heen plus een tussentrede, leuning in het midden (foto's okt 2026)
+    for(const [z,ra,rb] of (o.aisles||[])){ let seg=[]; const flush=()=>{ if(seg.length>2){ const a=seg[0], b=seg[seg.length-1], P=r=>[x0+r*rd+rd/2,H(r)+0.95,z]; vBeam(g,P(a),P(b),0.05,0.05,railM); for(let r=a;r<=b;r+=3) vBox(g,x0+r*rd+rd/2,H(r)+0.48,z,0.045,0.95,0.045,railM); } seg=[]; };
+      for(let r=ra;r<=rb&&r<rows;r++){ if(W.includes(r)||Math.abs(z)+0.7>Lr(r)/2){ flush(); continue; } const h=H(r), xr=x0+r*rd;
+        vBox(g,xr+rd/2,h-0.04,z,rd+0.004,0.11,1.2,stairM); if(r>0&&!W.includes(r-1)) vBox(g,xr-rd/4,h-0.75*rs+0.008,z,rd/2,rs/2+0.016,1.2,stairM); seg.push(r); } flush(); }
+    // leuning met panelen aan de voorkant van het dwarspad
+    if(W.length){ const x=x0+w0*rd+0.05, h=H(w0), L=Lr(w0)-0.6, n=Math.max(1,Math.round(L/2)); vBox(g,x,h+1.05,0,0.06,0.06,L,railM); vBox(g,x,h+0.55,0,0.04,0.04,L,railM); if(o.wrail) vBox(g,x,h+0.62,0,0.03,0.7,L,o.wrail); for(let i=0;i<=n;i++) vBox(g,x,h+0.53,-L/2+L*i/n,0.06,1.06,0.06,railM); }
+    // hek aan de voorkant van de tribune: zwarte palen met liggers (foto's okt 2026)
+    if(o.front){ const L=Lr(0)-0.4, n=Math.max(1,Math.round(L/4)), x=x0+0.08, hf=o.front; for(const yy of [hf,hf*0.55,0.15]) vBox(g,x,y0+yy,0,0.05,0.05,L,postM); for(let i=0;i<=n;i++) vBox(g,x,y0+hf/2,-L/2+L*i/n,0.08,hf,0.08,postM); } };
+  // vomitorium als betonnen doos die uit de tribune steekt: donkere opening naar het veld, zijwanden, dak, groen nooduitgangbord en wit nummerbord (luchtfoto z20 + foto okt 2026)
+  const vomBox=(g,xf,yb,z,w,d,hgt,topY)=>{ const tY=Math.max(topY,yb+hgt+0.3); vBox(g,xf+d/2,yb+0.03,z,d,0.06,w,vdM); vBox(g,xf+0.3+(d-0.3)/2,yb+hgt/2,z,d-0.3,hgt,w,vdM);
+    for(const s of [-1,1]) vBox(g,xf+d/2,(yb+tY)/2,z+s*(w/2+0.13),d,tY-yb,0.26,concM); vBox(g,xf+d/2,tY+0.1,z,d,0.2,w+0.52,concM); vBox(g,xf+0.15,(yb+hgt+tY)/2,z,0.3,tY-yb-hgt,w,concM);
+    vBox(g,xf-0.02,yb+hgt+0.22,z+w*0.25,0.04,0.22,0.6,exM2); vBox(g,xf-0.02,yb+hgt+0.3,z-w*0.2,0.04,0.45,0.45,signM); };
   const lightM=new THREE.MeshStandardMaterial({color:0xfffbe6,emissive:0xfff3c0,emissiveIntensity:.6});
   // pitch omheind met laag hek, spelerstunnel midden onder de westtribune, dug-outs
   { const fm=new THREE.MeshStandardMaterial({color:0x26292b,transparent:true,opacity:.42,side:dbl,depthWrite:false}), fp=new THREE.MeshStandardMaterial({color:0x2c3a33,roughness:.6,metalness:.4}); for(const [x,z,w,d] of [[-37.2,0,0.06,116],[37.2,0,0.06,116],[0,-58.4,74,0.06],[0,58.4,74,0.06]]){ vBox(group,x,0.6,z,w,1.2,d,fm); vBox(group,x,1.22,z,Math.max(w,0.07),0.06,Math.max(d,0.07),fp); const L=Math.max(w,d), n=Math.round(L/3); for(let i=0;i<=n;i++){ const t=-L/2+L*i/n; vBox(group,w>d?x+t:x,0.62,w>d?z:z+t,0.07,1.24,0.07,fp); } } // foto's: laag donker gaashek met palen rond het veld
     vBox(group,-38.5,1.3,0,4,2.6,5,new THREE.MeshStandardMaterial({color:0x151515})); for(const z of [-10,10]){ vBox(group,-36.2,0.9,z,1.6,1.8,9,concM); vBox(group,-36.2,1.85,z,1.8,0.1,9.4,orangeM); } }
   // west- en oosttribune: voorkant op 38 m, onderring 18 rijen, rij glazen boxen, bovenring 18 rijen, betonnen achterkant met trappentorens
   for(const s of [-1,1]){ const g=new THREE.Group(); g.position.x=s*38; if(s<0) g.rotation.y=Math.PI; group.add(g);
-    tiers(g,118,18,0,1.2,0.85,0.45,[seatA,seatB],null,3.2); // onder de onderring een open gang (foto's: je loopt onder de tribune door naar de vomitoria)
-    vBox(g,16.5,9.6,0,3.4,1.2,118,concM); vBox(g,16.2,11.8,0,2.6,3.2,118,glassM); for(let z=-56;z<=56;z+=4) vBox(g,15,11.8,z,0.2,3.2,0.2,concM);
-    if(s<0) for(let i=0;i<=16;i++) vBox(g,16.2,11.8,-59+i*118/16,2.75,3.25,0.4,concM); // City of Cape Town: 16 VIP-suites (24 plaatsen elk) op de tweede verdieping van de westtribune; verdeling over de glazen boxenrij is een schatting
-    const g2=new THREE.Group(); g2.position.set(18,9.6,0); g.add(g2); tiers(g2,118,18,0,1.2,0.95,0.6,[seatA,seatB,seatA,seatC]);
+    { const A=[[0,0,17]]; for(const z of [-45.5,-19.5,19.5,45.5]){ A.push([z,0,6],[z-2.45,9,17],[z+2.45,9,17]); } // foto okt 2026 (W7): één trap recht voor het vomitorium naar het veld, boven het dwarspad een trap aan weerszijden van de vomitoriumdoos; middentrap z 0 = schatting
+      tiers(g,118,18,0,1.2,0.85,0.45,[seatA,seatB],null,3.2,{walk:[7,8],aisles:A,front:2.2,wrail:panelM}); } // onder de onderring een open gang (foto's: je loopt onder de tribune door naar de vomitoria)
+    vBox(g,16.5,9.6,0,3.4,1.2,118,concM); vBox(g,17.3,11.8,0,1.4,3.2,118,glassM); for(let z=-56;z<=56;z+=4) vBox(g,16.6,11.8,z,0.2,3.2,0.2,concM);
+    // foto okt 2026: voor de glazen suites een balkon met twee rijen blauwe stoelen achter een hoge betonnen borstwering met leuning
+    for(const [x,y] of [[15.25,10.45],[16.05,10.75]]){ const geo=seatUV(new THREE.BoxGeometry(0.8,0.5,116),116); const b=new THREE.Mesh(geo,stepM(seatBlue)); b.position.set(x,y-0.25,0); b.castShadow=b.receiveShadow=true; g.add(b); }
+    vBox(g,14.85,10.75,0,0.1,1.1,118,concM); vBox(g,14.85,11.4,0,0.05,0.05,118,railM); for(let z=-58;z<=58;z+=2.9) vBox(g,14.85,11.05,z,0.04,0.7,0.04,railM);
+    if(s<0) for(let i=0;i<=16;i++) vBox(g,17.3,11.8,-59+i*118/16,1.45,3.25,0.4,concM); // City of Cape Town: 16 VIP-suites (24 plaatsen elk) op de tweede verdieping van de westtribune; verdeling over de glazen boxenrij is een schatting
+    const g2=new THREE.Group(); g2.position.set(18,9.6,0); g.add(g2); tiers(g2,118,18,0,1.2,0.95,0.6,[seatA,seatB],null,0,{aisles:[-52,-39,-26,-13,0,13,26,39,52].map(z=>[z,0,17])}); // bovenring onder het dak: trappen elke 13 m (schatting, niet zichtbaar op luchtfoto)
     vBox(g,36.5,13.25,0,3,17.5,122,concM); for(let z=-54;z<=54;z+=8){ vBox(g,38.1,13.5,z,0.3,15,3.5,glassM); vBox(g,36.5,2.25,z+4,1,4.5,1,concM); } // achterwand pas vanaf 4,5 m: begane grond open tussen kolommen
     for(const z of (s<0?[-45,-15,23,45]:[-45,-15,15,45])){ vBox(g,42,10,z,8,20,7,concM); for(let y=3;y<20;y+=3.4) vBox(g,46.1,y,z,0.3,0.5,7.2,orangeM); } // uitkragende trappentorens met oranje accenten (foto); west: de middelste twee staan naast het oranje plein (Google: z -23 en +15)
     // foto's: onderring in blokken met trappen ertussen, vomitoria halverwege; bovenring ook in blokken
-    for(let z=-52;z<=52;z+=13) { vBeam(g,[0.2,1.3,z],[15.3,1.2+18*0.45+0.1,z],0.3,1.2,concM); vBeam(g2,[0.2,1.3,z],[17.1,1.2+18*0.6+0.1,z],0.3,1.2,concM); }
-    { const vd=new THREE.MeshStandardMaterial({color:0x121212}), ex=new THREE.MeshStandardMaterial({color:0x1f9d55,emissive:0x1f9d55,emissiveIntensity:.8});
-      for(const z of [-45.5,-19.5,19.5,45.5]){ vBox(g,7.65,1.2+9*0.45+0.05,z,2.55,0.12,3.2,vd); vBox(g,6.45,1.2+7*0.45+0.9,z,0.12,1.9,3.2,vd); for(const sz of [-1,1]) vBox(g,7.65,1.2+9*0.45+0.5,z+sz*1.7,2.55,1,0.2,concM); vBox(g,6.6,1.2+9*0.45+1.45,z,0.3,0.6,3.6,concM); vBox(g,6.41,1.2+9*0.45+1.4,z,0.08,0.3,1.1,ex); } } // latei boven de opening draagt het bord
+    for(const z of [-45.5,-19.5,19.5,45.5]) vomBox(g,9*0.85,1.2+7*0.45,z,3.2,3.4,2.3,1.2+12*0.45+0.3); // vomitoria op het dwarspad (foto okt 2026: W7)
     // toegangen in de onderbouw aan de achterkant (foto: draaihekken tussen de betonnen pijlers)
     for(const z of (s<0?[-30,30]:[-30,0,30])) vGate(g,39.5,z,Math.PI/2,4); // west: midden is de glazen hoofdingang aan het oranje plein
     vBox(g,18,5,-60,36,10,2,concM); vBox(g,18,5,60,36,10,2,concM);
@@ -5485,8 +5500,8 @@ function buildAthlone(group){
   { const mM=new THREE.MeshStandardMaterial({color:0xf0f0ee,metalness:.3,roughness:.5}); for(const [x,z] of [[-60,-70],[60,-70],[-60,72],[60,72]]){ const m=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.1,44,10),mM); m.position.set(x,22,z); m.castShadow=true; group.add(m); // luchtfoto z20: masten ~8 m buiten de boog, bij de hoeken (schatting)
       const hd=new THREE.Group(); hd.position.set(x,45.5,z); group.add(hd); hd.lookAt(0,10,0); vBox(hd,0,0,0,5.4,3.6,0.35,mM); vBox(hd,0,-2.4,-0.4,0.6,1.6,0.6,mM); for(let a=0;a<4;a++) for(let b=0;b<3;b++) vBox(hd,-1.95+a*1.3,-1.1+b*1.1,0.3,1.0,0.8,0.25,lightM); } } // kop als raam met 4x3 schijnwerpers (foto's StadiumDB)
   // noordzijde: open tribune (26 m diep) met een laag wit gebouw erachter
-  { const g=new THREE.Group(); g.position.z=-62; g.rotation.y=Math.PI/2; group.add(g); tiers(g,84,26,0,1.0,0.9,0.42,[seatA,seatB],null,3.2); vBox(g,24.5,8.2,0,1,7.6,86,concM); for(let z=-40;z<=40;z+=8) vBox(g,24.5,2.2,z,1,4.4,1,concM);
-    { const vd=new THREE.MeshStandardMaterial({color:0x121212}), ex=new THREE.MeshStandardMaterial({color:0x1f9d55,emissive:0x1f9d55,emissiveIntensity:.8}); for(const x of [-22,0,22]){ const r=13, y=1.0+r*0.42; vBox(group,x,y+0.05,-62-r*0.9-0.9,3.2,0.12,2.7,vd); vBox(group,x,y+1.2,-62-r*0.9+0.1,1.1,0.3,0.08,ex); const zf=-62-r*0.9+0.1; for(const sx of [-1.75,1.75]) vBox(group,x+sx,y+0.62,zf,0.15,1.65,0.15,concM); vBox(group,x,y+1.42,zf,3.65,0.15,0.2,concM); } } // vomitoria noordtribune
+  { const g=new THREE.Group(); g.position.z=-62; g.rotation.y=Math.PI/2; group.add(g); tiers(g,84,26,0,1.0,0.9,0.42,[seatA,seatB],null,3.2,{walk:[10,11,12],aisles:[...[-32.5,-16,0,16,33].map(z=>[z,0,9]),...[-33,-12,12,33].map(z=>[z,13,25])],front:1.1}); for(const z of [-22,0,22]) vomBox(g,13*0.9,1.0+10*0.42,z,3.2,3.6,2.3,1.0+17*0.42+0.3); /* luchtfoto z20: onderste 10 rijen, dwarspad (z -71..-73,5), 3 vomitoria in de muur erachter; trappen gemeten */ vBox(g,24.5,8.2,0,1,7.6,86,concM); for(let z=-40;z<=40;z+=8) vBox(g,24.5,2.2,z,1,4.4,1,concM);
+
     vBox(group,0,4.5,-95,84,9,18,concM); vBox(group,0,9.2,-96,86,0.4,21,new THREE.MeshStandardMaterial({color:0x8f8b84,roughness:1})); for(const x of [-12,12]) vBox(group,x,10.2,-95,7,1.6,6,concM);
     { // Street View Springbok St (sep 2026): rode bakstenen plint met witte spijlenleuning erop, terras, daarachter een betonnen borstwering, witte wand met rood omlijste deuren onder een dikke betonnen dakrand, bovenop een borstwering met korte pijlers en lantaarnpalen
       const brick=new THREE.MeshStandardMaterial({color:0x9a4b37,roughness:.95}), wit=new THREE.MeshStandardMaterial({color:0xeeeeea,roughness:.6}), rood=new THREE.MeshStandardMaterial({color:0xa3342b,roughness:.6}), lc=new THREE.MeshStandardMaterial({color:0xc9c6bf,roughness:.9}), paal=new THREE.MeshStandardMaterial({color:0x8d9093,metalness:.5,roughness:.4});
@@ -5497,9 +5512,10 @@ function buildAthlone(group){
       for(const x of [-30,-10,10,30]){ vBox(group,x,12,-104.3,0.12,4,0.12,paal); vBox(group,x,14.05,-104.3,0.5,0.15,0.3,paal); } } } // gebouw achter de noordtribune: 20 m diep, betonnen dak met opbouwen (luchtfoto)
   // zuidzijde: grote open tribune (ca. 47 m diep) met rechte voorkant en ronde achterkant, betonnen buitenkant met banden
   { const g=new THREE.Group(); g.position.z=63; g.rotation.y=-Math.PI/2; group.add(g); const hl=r=>2*Math.min(42,Math.sqrt(Math.max(0,52*52-(r*0.95)**2)));
-    tiers(g,84,48,0,0.8,0.95,0.4,[seatA,seatB],hl,3.2);
+    tiers(g,84,48,0,0.8,0.95,0.4,[seatA,seatB],hl,3.2,{walk:[10,11,12],aisles:[...[-33,-16.5,0,16.5,33].map(z=>[z,0,9]),...[-32,-11,11,32].flatMap(z=>[[z,13,32],[z,37,47]])],front:1.1}); // luchtfoto z20: 10 rijen, dwarspad z 72..75, trappen gemeten
+    for(const z of [-22,0,22]) vomBox(g,13*0.95,0.8+10*0.4,z,3.2,3.6,2.3,0.8+16*0.4+0.3); for(const z of [-32,-11,11,32]) vomBox(g,33*0.95,0.8+32*0.4,z,3.2,3.6,2.3,0.8+36*0.4+0.3); // 3 vomitoria op het dwarspad, 4 achterin (luchtfoto)
     { const wit=new THREE.MeshStandardMaterial({color:0xefede8,roughness:.8}); vBox(g,41,2.1,0,5,4.2,40,wit); vBox(g,44.3,4.35,0,3.2,0.3,46,wit); for(let z=-21;z<=21;z+=6) vBox(g,45.6,2.1,z,0.25,4.2,0.25,wit); for(const z of [-13,0,13]) vGate(g,45,z,Math.PI/2,4); } // foto: onder de ronde achterkant een laag wit ingangsgebouw met luifel en draaihekken
-    const vom=new THREE.MeshStandardMaterial({color:0x1b1b1b}); const exM=new THREE.MeshStandardMaterial({color:0x1f9d55,emissive:0x1f9d55,emissiveIntensity:.8}); for(const [xs,r] of [[[-22,0,22],15],[[-32,-11,11,32],33]]) for(const x of xs){ const z=63+(r+0.5)*0.95, y=0.8+r*0.4; vBox(group,x,y+0.06,z,3.2,0.14,2.9,vom); vBox(group,x,y+1.4,z-1.6,1.1,0.3,0.08,exM); for(const sx of [-1.75,1.75]) vBox(group,x+sx,y+0.32,z-1.6,0.15,2.65,0.15,concM); vBox(group,x,y+1.62,z-1.6,3.65,0.15,0.2,concM); } // luchtfoto: 3 vomitoria halverwege, 4 achterin
+
     { const nv=new THREE.MeshStandardMaterial({color:0x1d2f5c,roughness:.6}), wt=new THREE.MeshStandardMaterial({color:0xf3f3ef,roughness:.6}); // luchtfoto z20: blauw-witte blokkenband langs de ronde achterrand; Street View sep 2026 toont achteraan geen blauw-wit, dus geschilderde bovenste rijen (schatting)
       const half=r=>Math.min(42,Math.sqrt(Math.max(0,52*52-(r*0.95)**2)));
       let k=0; const a0=Math.asin(30.6/52); for(let a=a0;a<=Math.PI-a0+1e-6;a+=2.5/52,k++){ const c=Math.cos(a), sn=Math.sin(a); for(let t=0.6;t<3.7;t+=1.2){ const R=52-t, x=R*c, d=Math.min(R*sn,46.6-t); const r=Math.floor(d/0.95); if(r<0||r>47||Math.abs(x)>half(r)-0.3) continue; vBox(group,x,0.8+r*0.4+0.03,63+d,2.3,0.05,1.1,(k%2)?wt:nv,-a+Math.PI/2); } } }
@@ -5856,7 +5872,7 @@ function updCompass(){ const nd=container&&container.querySelector('.v3cmp .nd')
   nd.style.transform='rotate('+(Math.atan2(v,u)*180/Math.PI).toFixed(1)+'deg)'; }
 function toWorld(x,y,z){ return stadium.localToWorld(new THREE.Vector3(x,y,z)); }
 function goView(v,help){
-  walk = v==='walk'; controls.enabled=!walk; { const w=document.getElementById('spdWrap'); if(w) w.style.display=walk?'flex':'none'; } if(stadium) stadium.traverse(o=>{ if(o.userData.secLbl) o.visible=!walk; }); for(const k in keys) keys[k]=false; if(!walk){ camera.up.set(0,1,0); camera.rotation.order='XYZ'; }
+  walk = v==='walk'; controls.enabled=!walk; { const w=document.getElementById('spdWrap'); if(w) w.style.display=walk?'flex':'none'; } for(const k in keys) keys[k]=false; if(!walk){ camera.up.set(0,1,0); camera.rotation.order='XYZ'; }
   const set=(p,t)=>{ camera.position.copy(p); controls.target.copy(t); controls.update(); };
   if(v==='overview'){ const id=window.__SFC_VENUE().id; if(id==='dhl') set(toWorld(250,240,320),toWorld(0,0,0)); else if(id==='athlone') set(toWorld(190,170,230),toWorld(0,0,0)); else set(toWorld(130,120,150),toWorld(0,0,0)); }
   const VV=window.__SFC_VENUE(); const sx=VV.id==='danie'?44:VV.model.sx, sz=VV.id==='danie'?72:VV.model.sz;
