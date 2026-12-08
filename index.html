@@ -3243,6 +3243,12 @@ function boxBetween(group,p,q,w,h,y,mat){
 }
 
 // zandweg vanaf het voertuighek schuin naar het noordoosten langs de muur naar het zanderf (luchtfoto + Street View dec 2014, Jurre 2 dec); modelcoördinaten
+// Suidwal St, Coetzenburg St en de betonweg achter de hoofdtribune komen samen in één kruising (Jurre 8 dec). Gemeten op de luchtfoto z20 en verschoven naar het model op de doelpalen van het noordelijke rugbyveld (+8 m z):
+// Suidwal St loopt langs de noordkant van de zandstrook boven het veld, niet over de rand van het veld; de kruising ligt onder de bomen ten noordoosten van het veld.
+const DC_JCT=[-65,-185];
+const DC_SUIDWAL=[[-302,-211],[-268,-206],[-224,-200],[-212,-188],[-185,-189.5],[-150,-189],[-115,-190],[-88,-190],[-74,-187.5],DC_JCT];
+const DC_COETZ=[DC_JCT,[-56,-201],[-29,-260],[-20,-300]];
+const DC_JCT_P=[[-71.5,-143],[-68,-163],[-65.3,-179]];
 const DC_SANDNE=[[-74.1,-86],[-74.1,-113],[-66,-116.5],[-58,-120],[-46,-126],[-30,-131],[-12,-140],[0,-152],[32,-152],[32,-126],[-3,-126],[-3.8,-120.1],[-17.3,-118.6],[-37.3,-112.1],[-48.3,-107.6],[-60.7,-98.8],[-67.9,-92.6],[-68.9,-86]];
 // geen geparkeerde auto's op de looppaden van de mensenstroom (volledige check 2 dec)
 // twee rugbyvelden ten westen van de hoofdtribune (luchtfoto; Jurre 2 dec: daar staan geen bomen). [x0,x1,z0,z1] grasvlak, modelcoordinaten
@@ -4220,7 +4226,7 @@ function buildDanieCraven(group, scenery){
   const segD=(x,z,P)=>{ let b=1e9; for(let i=0;i<P.length-1;i++){ const [ax,az]=P[i],[bx,bz]=P[i+1], dx=bx-ax, dz=bz-az, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))); b=Math.min(b,Math.hypot(x-ax-dx*t,z-az-dz*t)); } return b; };
   const inRB=(x,z,cx,cz,w,d,ry,m)=>{ const c=Math.cos(ry), s2=Math.sin(ry), u=(x-cx)*c-(z-cz)*s2, v=(x-cx)*s2+(z-cz)*c; return Math.abs(u)<w/2+m&&Math.abs(v)<d/2+m; };
   // automatische check (2 dec): geen bomen op wegen, stoepen, het plein bij de clubgebouwen, in gebouwen, op het parkeerterrein of op de tribune
-  const DC_NOTREE=(x,z)=>segD(x,z,[[-212,-186],[-137,-179],[-80,-173],[-57,-203],[-29,-260]])<6.5 || (x>-52&&x<12&&z>-192&&z<-138) || inRB(x,z,-45,-162,14,50,-0.55,2) || inRB(x,z,-15,-170,40,13,0.62,2) || inRB(x,z,25,-160,12,18,-0.2,2) || (x>-211&&x<-163&&z>-188&&z<-79) || dEffAt(x,z)<dLip+1.5;
+  const DC_NOTREE=(x,z)=>(segD(x,z,DC_SUIDWAL)<6.5||segD(x,z,DC_COETZ)<6.5||segD(x,z,DC_JCT_P)<5.5||Math.hypot(x-DC_JCT[0],z-DC_JCT[1])<10) || (x>-52&&x<12&&z>-192&&z<-138) || inRB(x,z,-45,-162,14,50,-0.55,2) || inRB(x,z,-15,-170,40,13,0.62,2) || inRB(x,z,25,-160,12,18,-0.2,2) || (x>-211&&x<-163&&z>-188&&z<-79) || dEffAt(x,z)<dLip+1.5;
   const onEastField=(x,z)=>[[123.2,-60.1],[202.2,-47.2],[284.2,-27.3],[114.3,80.9],[195.9,96.8],[280.8,107.0]].some(([fx,fz])=>Math.abs(x-fx)<39&&Math.abs(z-fz)<63);
   const nearMast=(x,z)=>[thSE,Math.PI*0.72,Math.PI*1.28,Math.PI*1.72].some(th=>{ const p=ovalB(th,dTop+6); return Math.hypot(x-p[0],z-p[1])<4.5; });
   for(let i=spots.length-1;i>=0;i--) if(onEastField(spots[i][0],spots[i][1])||nearMast(spots[i][0],spots[i][1])||(spots[i][0]>-40&&spots[i][1]>-92&&spots[i][1]<-70)||DC_NOTREE(spots[i][0],spots[i][1])||dcOnWField(spots[i][0],spots[i][1],3)||(spots[i][0]>-165&&spots[i][0]<-88&&spots[i][1]>-175&&spots[i][1]<48)) spots.splice(i,1); // geen bomen op de rugbyvelden
@@ -4259,11 +4265,11 @@ function buildDanieCraven(group, scenery){
     // zandweg: vanaf de weg achter de hoofdtribune buiten langs de muur naar het noordoosten (richting Die Stal)
     // ---- omliggende wegen volgens de satellietfoto ----
     const asph=new THREE.MeshStandardMaterial({color:0x56544f,roughness:1,side:THREE.DoubleSide}), walkM=new THREE.MeshStandardMaterial({color:0xb7b1a6,roughness:1,side:THREE.DoubleSide}), lineM=new THREE.MeshStandardMaterial({color:0xf1efe8,roughness:.8});
-    const dashes=(pts,y)=>{ for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz); for(let s=1;s<l-2;s+=6){ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.15,3),lineM); m.rotation.x=-Math.PI/2; m.rotation.z=-Math.atan2(dx,dz); m.position.set(a[0]+dx*s/l,y,a[1]+dz*s/l); group.add(m); } } };
+    const dashes=(pts,y)=>{ for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz); for(let s=1;s<l-2;s+=6){ if(Math.hypot(a[0]+dx*s/l-DC_JCT[0],a[1]+dz*s/l-DC_JCT[1])<8) continue; const m=new THREE.Mesh(new THREE.PlaneGeometry(0.15,3),lineM); m.rotation.x=-Math.PI/2; m.rotation.z=-Math.atan2(dx,dz); m.position.set(a[0]+dx*s/l,y,a[1]+dz*s/l); group.add(m); } } };
     const street=(raw,w)=>{ const p=smoothP(raw); strip(p,w+3.2,walkM,0.035); strip(p,w,asph,0.05); dashes(p,0.06); return p; };
     // weg achter de hoofdtribune loopt geasfalteerd door naar de kruising met Suidwal St / Coetzenburg St
     // betonweg ten noorden van de hoofdtribune met wachthuisje en bordeaux draaihek (IMG_3205, 3206; Jurre 1 dec 2026): grindbeton, links (oost) een bakstenen stoep, houten paaltjes met gele band aan beide kanten, bomen erlangs, auto's op het zand
-    { const RW=7.5, P=smoothP([[-78.3,-60],[-78.3,-92],[-76.8,-118],[-71.5,-143],[-80,-173]]); // Street View dec 2014: vanaf de tribune tot ruim voorbij het hek een rechte weg, geen bocht bij het hek
+    { const RW=7.5, P=smoothP([[-78.3,-60],[-78.3,-92],[-76.8,-118],[-71.5,-143],...DC_JCT_P.slice(1)]); // Street View dec 2014: vanaf de tribune tot ruim voorbij het hek een rechte weg, geen bocht bij het hek
       const conc=new THREE.MeshStandardMaterial({map:canvasTex(128,128,c=>{ c.fillStyle='#bdb3a1'; c.fillRect(0,0,128,128); for(let i=0;i<900;i++){ const v=Math.random(); c.fillStyle=v<.5?'rgba(70,64,58,.55)':'rgba(230,224,212,.5)'; c.fillRect(Math.random()*128,Math.random()*128,1.6,1.6); } c.fillStyle='rgba(90,84,76,.5)'; c.fillRect(0,0,128,1.5); }),roughness:1,side:THREE.DoubleSide});
       conc.map.wrapS=conc.map.wrapT=THREE.RepeatWrapping; conc.map.repeat.set(1,1);
       strip(P,RW,conc,0.045);
@@ -4313,9 +4319,13 @@ function buildDanieCraven(group, scenery){
       register(G,'boombarrier','Vehicle gate + brick gate building (vehicle access)');
     }
     // Suidwal St (de grote weg ten noordwesten) en Coetzenburg St (naar het noorden, over de Eerste Rivier)
-    const sw=street([[-302,-211],[-268,-206],[-224,-200],[-212,-186],[-137,-179],[-80,-173]],8);
+    const sw=street(DC_SUIDWAL,8);
     { const ra=new THREE.Mesh(new THREE.RingGeometry(4,10,40),asph); ra.rotation.x=-Math.PI/2; ra.position.set(-295.6,0.05,-207.7); group.add(ra); const isl=new THREE.Mesh(new THREE.CylinderGeometry(4,4,0.25,32),new THREE.MeshStandardMaterial({color:0x6f8f4a,roughness:1})); isl.position.set(-295.6,0.12,-207.7); group.add(isl); } // rotonde aan het westeinde (6 dec: op de luchtfoto z20 opnieuw gemeten, lag 16 m te ver west)
-    street([[-80,-173],[-57,-203],[-29,-260],[-20,-300]],8);
+    street(DC_COETZ,8);
+    { // kruising Suidwal St / Coetzenburg St / betonweg (Jurre 8 dec: wegen liepen los over elkaar): één asfaltvlak met stoeprand, de betonweg sluit er recht op aan
+      const [jx,jz]=DC_JCT, dk=new THREE.Mesh(new THREE.CircleGeometry(7.1,40),walkM); dk.rotation.x=-Math.PI/2; dk.position.set(jx,0.036,jz); dk.receiveShadow=true; group.add(dk);
+      const ja=new THREE.Mesh(new THREE.CircleGeometry(5.6,40),asph); ja.rotation.x=-Math.PI/2; ja.position.set(jx,0.051,jz); ja.receiveShadow=true; group.add(ja);
+      { const a=DC_JCT_P[DC_JCT_P.length-2], e=DC_JCT_P[DC_JCT_P.length-1], dx=e[0]-a[0], dz=e[1]-a[1], l=Math.hypot(dx,dz), sb=new THREE.Mesh(new THREE.PlaneGeometry(7.3,0.4),lineM); sb.rotation.x=-Math.PI/2; sb.rotation.z=-Math.atan2(dx,dz); sb.position.set(e[0]-dx/l*1.8,0.06,e[1]-dz/l*1.8); group.add(sb); } } // stopstreep van de betonweg
     { const tM=new THREE.MeshStandardMaterial({color:0x5b4632}), cM=new THREE.MeshStandardMaterial({color:0x35602f,roughness:1,flatShading:true});
       for(let i=1;i<sw.length-1;i+=3){ const [x,z]=sw[i], [x2,z2]=sw[i+1], dx=x2-x, dz=z2-z, l=Math.hypot(dx,dz)||1; for(const s of [-1,1]){ const px=x-dz/l*8*s, pz=z+dx/l*8*s; if(s>0 && px>-120) continue; if(dcOnWField(px,pz,3)||DC_NOTREE(px,pz)||Math.hypot(px+295.6,pz+207.7)<16) continue; const t=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,5,6),tM); t.position.set(px,2.5,pz); group.add(t); const c=new THREE.Mesh(new THREE.IcosahedronGeometry(3.6,1),cM); c.position.set(px,6.3,pz); c.scale.set(1,.8,1); c.castShadow=true; group.add(c); } } }
     // vanaf de rotonde: Die Laan naar het noorden (over de rivier) en Suidwal St verder naar het westen
