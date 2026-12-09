@@ -1234,6 +1234,63 @@ body.mob .hbtn{width:36px}
   body.mob #mdd,body.mob #vdd{max-height:70vh}
   body.mob .v3joy{width:104px;height:104px}
 }
+/* ============ LIVE LOG & CHECKLIST ============ */
+.opsbtn{position:relative;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
+.opsbtn.on{background:var(--gold);color:var(--maroon-d);border-color:var(--gold)}
+.opsbtn .n{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;border-radius:9px;background:#e0362c;color:#fff;font-size:11px;line-height:18px;padding:0 5px;font-weight:700}
+#ops{position:absolute;top:0;right:0;bottom:0;width:390px;background:#fff;z-index:1002;box-shadow:-8px 0 30px rgba(40,10,20,.18);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column}
+#ops.open{transform:none}
+.ops-head{display:flex;align-items:flex-start;gap:10px;background:var(--maroon);color:#fff;padding:12px 14px;border-bottom:3px solid var(--gold)}
+.ops-head b{font-family:"Barlow Condensed";font-size:20px;letter-spacing:.05em;text-transform:uppercase;display:block}
+.ops-head small{opacity:.85;font-size:12px}
+.ops-head .x{margin-left:auto;border:0;background:rgba(255,255,255,.18);color:#fff;width:32px;height:32px;border-radius:50%;font-size:20px;line-height:1;flex:none}
+.ops-tabs{display:flex;border-bottom:1px solid var(--line);background:#fcfaf7}
+.ops-tabs button{flex:1;border:0;background:transparent;padding:10px 6px;font-weight:700;font-size:13px;color:var(--muted);border-bottom:3px solid transparent}
+.ops-tabs button.on{color:var(--maroon);border-bottom-color:var(--maroon)}
+.ops-tabs button span{font-weight:500;font-size:11.5px;margin-left:3px}
+.ops-form{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;background:#fffdf8}
+.ops-form select,.ops-form input,.ops-form textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;font-size:13px}
+.ops-form textarea{resize:vertical;min-height:52px}
+.ops-row{display:flex;gap:6px;align-items:center}
+.ops-row select{flex:1.3}.ops-row #opsPri{flex:1}.ops-row #opsTime{flex:1;min-width:0}
+.ops-row .hint{flex:1;font-size:11px;color:var(--muted)}
+.ops-ro{padding:8px 12px;font-size:12px;color:var(--muted);background:#fcfaf7;border-bottom:1px solid var(--line)}
+.ops-body{flex:1;overflow-y:auto;padding:10px 12px 18px;-webkit-overflow-scrolling:touch}
+.ops-bar{display:flex;gap:6px;margin-bottom:8px}.ops-bar select{flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:12.5px;background:#fff}
+.ops-empty{color:var(--muted);font-size:12.5px;line-height:1.5}
+.ops-day{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px}
+.ops-e{border:1px solid var(--line);border-left:4px solid #999;border-radius:8px;padding:8px 10px;margin-bottom:7px;background:#fff}
+.ops-e.cl{background:#faf8f5}.ops-e.cl .ops-tx{color:var(--muted)}
+.ops-e.new{animation:opsnew 2.5s ease}
+@keyframes opsnew{0%,40%{background:#fff3cf}100%{background:#fff}}
+.ops-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11.5px}
+.ops-time{font-family:"Barlow Condensed";font-size:17px}
+.ops-cat{color:#fff;border-radius:999px;padding:1px 8px;font-weight:600}
+.ops-pri,.ops-ph{font-weight:700}
+.ops-st{margin-left:auto;border-radius:999px;padding:1px 8px;font-weight:700}.ops-st.o{background:#fde7e5;color:#b3261e}.ops-st.c{background:#e6f2ea;color:#1e6b3c}
+.ops-tx{margin:5px 0 2px;font-size:13.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.ops-loc{font-size:12px;color:var(--ink)}
+.ops-u{font-size:12.5px;margin-top:4px;padding-left:8px;border-left:2px solid var(--line);white-space:pre-wrap;word-break:break-word}.ops-u i{color:var(--muted);font-style:normal}
+.ops-meta{font-size:11px;color:var(--muted);margin-top:4px}
+.ops-act{display:flex;gap:10px;margin-top:5px;align-items:center}
+.ops-act .lnk{border:0;background:transparent;padding:0;color:var(--maroon);font-weight:600;font-size:12px;cursor:pointer}
+.ops-act .lnk.sure,.ops-cx.sure{color:#b3261e}
+.ops-act .ops-uin{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:12.5px}
+.ops-prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.ops-prog div{height:100%;background:#1e8a4c;transition:width .3s}
+.ops-progt{font-size:12px;color:var(--muted);margin:4px 0 6px}
+.ops-g{margin:10px 0 4px}
+.ops-gh{display:flex;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--maroon);border-bottom:1px solid var(--line);padding-bottom:3px;margin-bottom:4px}.ops-gh span{margin-left:auto;color:var(--muted)}
+.ops-c{display:flex;align-items:flex-start;gap:8px;padding:5px 2px;font-size:13px;cursor:pointer;border-radius:6px}
+.ops-c:hover{background:#fcfaf7}
+.ops-c input{margin-top:2px;width:16px;height:16px;flex:none;accent-color:#1e8a4c}
+.ops-c .t{flex:1;line-height:1.35}.ops-c .t small{display:block;color:var(--muted);font-size:11px}
+.ops-c.dn .t{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}.ops-c.dn .t small{text-decoration:none}
+.ops-cx{border:0;background:transparent;color:var(--muted);font-size:12px;padding:0 3px;opacity:.5;flex:none}.ops-c:hover .ops-cx,.ops-cx.sure{opacity:1}
+.ops-cadd input{width:100%;padding:5px 8px;border:1px dashed var(--line);border-radius:6px;font:inherit;font-size:12.5px;background:transparent;margin-top:3px}
+body[data-role="steward"] #opsBtn,body[data-role="steward"] #ops{display:none!important}
+body.mob #ops{width:100%;box-shadow:none}
+body.mob #opsBtn{order:3;padding:6px 10px;font-size:12.5px}
+body.mob .ops-c{padding:8px 2px}body.mob .ops-c input{width:20px;height:20px}
 </style>
 <meta name="robots" content="noindex,nofollow">
 </head>
@@ -1295,6 +1352,7 @@ body.mob .hbtn{width:36px}
   <div id="vdd"></div>
   <div class="pill sync" id="syncPill" style="display:none"></div>
   <div id="clock">--:--</div>
+  <button class="opsbtn" id="opsBtn" title="Live log and checklist for this match">📋 Log<span class="n" style="display:none"></span></button>
   <button class="editbtn" id="editBtn">✎ Edit</button>
 </header>
 
@@ -1368,6 +1426,19 @@ body.mob .hbtn{width:36px}
   <div id="banner"></div>
 
   <div id="drawer"></div>
+  <div id="ops"><div class="ops-head"><div><b>Match log</b><small id="opsSub"></small></div><button class="x" id="opsClose" title="Close" aria-label="Close">×</button></div>
+    <div class="ops-tabs" id="opsTabs"></div>
+    <div class="ops-form" id="opsForm">
+      <div class="ops-row"><select id="opsCat" title="Category"><option value="incident">Incident</option><option value="medical">Medical</option><option value="crowd">Crowd</option><option value="security">Security</option><option value="fire">Fire / safety</option><option value="police">Police / arrest</option><option value="ejection">Ejection</option><option value="lost">Lost / found</option><option value="weather">Weather</option><option value="info" selected>Info / message</option></select>
+        <select id="opsPri" title="Priority"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select>
+        <input id="opsTime" type="time" title="Leave empty for the current time"></div>
+      <input id="opsLoc" list="opsLocs" maxlength="120" placeholder="Location (post, zone, gate…) – optional"><datalist id="opsLocs"></datalist>
+      <textarea id="opsText" rows="2" maxlength="2000" placeholder="What happened? e.g. Gate 3 queue 15 min, extra steward sent"></textarea>
+      <div class="ops-row"><span class="hint">Time and account are added automatically · Ctrl+Enter</span><button class="btn pri" id="opsAdd">Log</button></div>
+    </div>
+    <div class="ops-ro" id="opsRo" style="display:none">View only: your account can read this log and checklist.</div>
+    <div class="ops-body" id="opsBody"></div>
+  </div>
 </div>
 </div>
 </div>
@@ -2228,7 +2299,7 @@ const val = v => v ? `<dd>${esc(v)}</dd>` : '<dd class="e">to be filled in</dd>'
 const bullets = (txt) => { const l=String(txt||'').split('\n').map(s=>s.trim()).filter(Boolean); return l.length?'<ul>'+l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div class="none">Not filled in yet</div>'; };
 
 function openDrawer(){
-  if(!selected) return; const o=find(selected.kind,selected.id); if(!o){closeDrawer();return;}
+  if(!selected) return; if(opsOpen) opsClose(); const o=find(selected.kind,selected.id); if(!o){closeDrawer();return;}
   const d=$('#drawer'); let color, typeLabel, glyph='', title, body='', foot='';
   if(selected.kind==='item'){
     const t=TYPES[o.type]; color=t.color; typeLabel=t.label; glyph=`<span class="dot" style="background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.6)">${t.g}</span>`; title=o.name;
@@ -2580,7 +2651,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') sidePanel(false); 
 (MOBQ.addEventListener?MOBQ.addEventListener.bind(MOBQ,'change'):MOBQ.addListener.bind(MOBQ))(()=>{ document.body.classList.toggle('mob',MOBQ.matches); if(!MOBQ.matches) sidePanel(false); });
 if(window.ResizeObserver){ let rzT=null; new ResizeObserver(()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ try{ if(view==='map') map.invalidateSize(); }catch(e){} },80); }).observe($('#stage')); }
 
-function showMenu(){ $('#mdd').classList.remove('show'); setEdit(false); window.Stadium3D && window.Stadium3D.pause(); renderMenu(); $('#menu').classList.remove('hide'); $('#menu').scrollTop=0; }
+function showMenu(){ opsClose(); $('#mdd').classList.remove('show'); setEdit(false); window.Stadium3D && window.Stadium3D.pause(); renderMenu(); $('#menu').classList.remove('hide'); $('#menu').scrollTop=0; }
 function openPlan(id, keepView){
   currentId=id;
   const m=matchById(id); state=getPlan(m?planKey(m):'base'); state.config.center=[...curVenue().center]; const venueChanged = shownVenue!==curVenue().id; shownVenue=curVenue().id;
@@ -2589,7 +2660,7 @@ function openPlan(id, keepView){
   selected=null; $('#drawer').classList.remove('open');
   $('#menu').classList.add('hide');
   { const nw=phaseNow(); if(nw&&nw.ph){ curPhase=nw.ph; db.phase=nw.ph; } }
-  renderEvent(); renderAll(); setView(keepView?view:'map');
+  renderEvent(); renderAll(); setView(keepView?view:'map'); opsUpd=null; opsDel=null; opsRender(true);
   setTimeout(()=>{ map.invalidateSize(); if(!keepView||venueChanged) map.setView(state.config.center,18); },30);
 }
 
@@ -2695,13 +2766,13 @@ const Cloud = (()=>{
       if(db.plans[k]) applyIn(db.plans[k],data); else db.plans[k]=clone(data); }
   }
   // gebruiker is bezig (typen, tekenen, slepen): online wijzigingen even laten wachten
-  function userBusy(){ const a=document.activeElement; return !!(drawing || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#drawer,.sec,#addFx,#modal,#fxEdit')) || document.querySelector('.leaflet-dragging')); }
+  function userBusy(){ const a=document.activeElement; return !!(drawing || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#drawer,.sec,#addFx,#modal,#fxEdit,#opsBody')) || document.querySelector('.leaflet-dragging')); }
   function rerender(ids){
     const curK='plan:'+currentKey();
     if(ids.includes('plan:'+currentKey()) && !db.plans[currentKey()]){ showMenu(); toast('This plan was removed by someone else'); return; }
     if(selected){ const arr=selected.kind==='item'?state.items:selected.kind==='route'?state.routes:state.zones; if(!arr.some(o=>o.id===selected.id)) closeDrawer(); }
     if(!$('#menu').classList.contains('hide')) renderMenu();
-    if(ids.includes(curK) || ids.includes('matches')){ try{ renderEvent(); renderAll(); updatePill(); updateBanner(); }catch(e){} }
+    if(ids.includes(curK) || ids.includes('matches')){ try{ renderEvent(); renderAll(); updatePill(); updateBanner(); }catch(e){} try{ opsRender(); }catch(e){} }
   }
   function show(s,msg){ status=s; if(msg!=null) lastErr=msg; const p=document.getElementById('syncPill'); if(!p) return;
     p.style.display=on?'':'none';
@@ -2955,6 +3026,7 @@ function applyRoleUI(){
   const pillHtml = r==='steward' ? `👤 Steward${i.until?' · until '+new Date(i.until).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''} <span class="car">▾</span>` : `👤 ${esc(i.label||'')} <span class="car">▾</span>`;
   ['#menuUser'].forEach(q=>{ const p=$(q); if(p){ p.style.display=''; p.innerHTML=pillHtml; } }); // header-knop weg (Jurre 8 dec): account zit in Menu
   if(!$('#menu').classList.contains('hide')) renderMenu();
+  if(typeof opsRender==='function' && $('#ops')) opsRender();
 }
 function userMenu(){
   const r=Auth.role(), i=Auth.info()||{}, d=$('#udd');
@@ -3084,6 +3156,121 @@ $('#acct').onclick=e=>{ if(e.target.id==='acct') Acct.close(); };
 $('#menuUser').onclick=userMenu;
 
 /* ============ START ============ */
+/* ============ LIVE LOG & CHECKLIST (Jurre 9 dec) ============ */
+// Per wedstrijdplan, in het plan-document (plan.log / plan.check), dus gedeeld via Cloud en afgeschermd per wedstrijd zoals de plannen.
+// Schrijven: admin en partner (zelfde regel als plannen). Kijkers: alleen lezen. Steward-link: niet zichtbaar.
+const LOG_CATS={incident:{l:'Incident',c:'#d32f2f'},medical:{l:'Medical',c:'#1e8a4c'},crowd:{l:'Crowd',c:'#cf9d42'},security:{l:'Security',c:'#6e0c2c'},fire:{l:'Fire / safety',c:'#e8600f'},police:{l:'Police / arrest',c:'#1f4e9c'},ejection:{l:'Ejection',c:'#7b3fa0'},lost:{l:'Lost / found',c:'#5b5f97'},weather:{l:'Weather',c:'#3d8bbd'},info:{l:'Info / message',c:'#5f5a57'}};
+const LOG_PRI={low:{l:'Low',c:'#9aa5ad'},med:{l:'Medium',c:'#f0a020'},high:{l:'High',c:'#e0362c'}};
+const CHK_GROUPS=[['prep','Before match day'],['pre','Match day, before gates open'],['live','During the match'],['post','After the match']];
+const CHK_DEFAULT={
+  prep:['Security plan for this match final and shared','Risk assessment done (opponent, expected visitors, weather)','Briefing time and place set for all teams','Steward links made for this match','Police (SAPS), medics and fire service confirmed','Radio channels and call signs agreed'],
+  pre:['Briefing held (all teams)','All posts staffed','Radio check done on all channels','Emergency exits clear and unlocked','Fire extinguishers and hose reels checked','First aid post and ambulance in place','CCTV and control room working','Search area and gates ready','Lost-child / meeting point set'],
+  live:['Gates and turnstiles monitored for queues','Half-time check: toilets, kiosks, concourse','Exit gates opened before the final whistle'],
+  post:['Supporters leaving in the right direction','Players and officials safely off the field','Stadium checked and clear','De-briefing held','Incidents in the log closed or handed over']
+};
+let opsOpen=false, opsTab='log', opsFilter='all', opsSeen=null, opsDel=null, opsUpd=null;
+const opsWrite = ()=>{ try{ return Auth.canWrite('plan:'+currentKey()); }catch(e){ return false; } };
+const opsWho = ()=>{ try{ const i=Auth.info(); return (i&&i.label)||''; }catch(e){ return ''; } };
+const opsT = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Johannesburg'}); };
+const opsD = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Africa/Johannesburg'}); };
+const opsLog = ()=> Array.isArray(state.log) ? state.log.filter(e=>e&&e.id) : [];
+const opsChk = ()=> Array.isArray(state.check) ? state.check.filter(e=>e&&e.id) : [];
+function opsPhaseAt(iso){ const T=phaseTimes(); const d=new Date(iso); const day=d.toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
+  if(T.date && day!==T.date) return day<T.date ? 'prep' : 'post';
+  const p=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Africa/Johannesburg'}); const n=toMin(p); if(n==null) return '';
+  return n<T.ko?'pre': n<T.ft?'live':'post'; }
+function opsBadge(){ const b=$('#opsBtn'); if(!b) return; const open=opsLog().filter(e=>e.st!=='closed').length; const n=b.querySelector('.n'); n.textContent=open||''; n.style.display=open?'':'none'; }
+function opsClose(){ opsOpen=false; const p=$('#ops'); if(p) p.classList.remove('open'); const b=$('#opsBtn'); if(b) b.classList.remove('on'); }
+function opsToggle(){ if(opsOpen){ opsClose(); return; } if(document.body.classList.contains('mob')) document.body.classList.remove('side'); if(selected) closeDrawer(); opsOpen=true; $('#ops').classList.add('open'); $('#opsBtn').classList.add('on'); opsRender(true); }
+function opsForm(){ const w=opsWrite(), f=$('#opsForm'); if(!f) return;
+  f.style.display = (opsTab==='log' && w) ? '' : 'none';
+  const dl=$('#opsLocs'); if(dl){ const names=[...new Set([...(state.items||[]).map(o=>o.name),...(state.zones||[]).map(o=>o.name)].map(x=>String(x||'').trim()).filter(Boolean))].slice(0,300);
+    dl.innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join(''); } }
+function opsAdd(){ if(!opsWrite()){ toast('Your account can only view this log'); return; }
+  const tx=$('#opsText'), text=tx.value.trim(); if(!text){ tx.focus(); return; }
+  let t=new Date(); const tv=$('#opsTime').value; if(tv){ const m=matchById(currentId); const day=(state.event&&state.event.date)||(m&&m.date)||new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}); const x=new Date(day+'T'+tv+':00+02:00'); if(!isNaN(x)) t=x; }
+  const cat=$('#opsCat').value, pri=$('#opsPri').value, iso=t.toISOString();
+  const e={id:'l'+uid()+uid(), t:iso, cat:LOG_CATS[cat]?cat:'info', pri:LOG_PRI[pri]?pri:'low', loc:$('#opsLoc').value.trim().slice(0,120), text:text.slice(0,2000), by:opsWho(), ph:opsPhaseAt(iso), st:'open', upd:[]};
+  if(e.cat==='info' && e.pri==='low') e.st='closed'; // gewone melding: hoeft niet afgesloten te worden
+  if(!Array.isArray(state.log)) state.log=[]; state.log.push(e); opsSeen && opsSeen.add(e.id);
+  tx.value=''; $('#opsLoc').value=''; $('#opsTime').value=''; $('#opsCat').value='info'; $('#opsPri').value='low'; save(); opsRender(); tx.focus(); }
+function opsCsv(){ const L=opsLog().slice().sort((a,b)=>String(a.t).localeCompare(String(b.t)));
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Date','Time (SAST)','Moment','Category','Priority','Location','Entry','Logged by','Status','Closed','Updates']].concat(L.map(e=>[opsD(e.t),opsT(e.t),(PHASES[e.ph]||{}).label||(e.ph==='prep'?'Before match day':''),(LOG_CATS[e.cat]||LOG_CATS.info).l,(LOG_PRI[e.pri]||LOG_PRI.low).l,e.loc,e.text,e.by,e.st==='closed'?'Closed':'Open',e.ct?opsT(e.ct)+(e.cb?' by '+e.cb:''):'',(Array.isArray(e.upd)?e.upd:[]).map(u=>opsT(u.t)+' '+(u.by?'('+u.by+') ':'')+u.text).join(' | ')]));
+  const csv='﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='match-log-'+currentKey().replace(/[^a-z0-9@_-]/gi,'')+'.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
+function opsRenderLog(){ const w=opsWrite(), isAdm=(()=>{ try{ return Auth.role()==='admin'; }catch(e){ return false; } })();
+  let L=opsLog().slice().sort((a,b)=>String(b.t).localeCompare(String(a.t)));
+  const nOpen=L.filter(e=>e.st!=='closed').length;
+  if(opsFilter==='open') L=L.filter(e=>e.st!=='closed'); else if(LOG_CATS[opsFilter]) L=L.filter(e=>e.cat===opsFilter);
+  let h=`<div class="ops-bar"><select id="opsFilt"><option value="all">All entries</option><option value="open" ${opsFilter==='open'?'selected':''}>Open only (${nOpen})</option>${Object.entries(LOG_CATS).map(([k,v])=>`<option value="${k}" ${opsFilter===k?'selected':''}>${v.l}</option>`).join('')}</select>
+    <button class="btn" id="opsCsvBtn" title="Download the log as a spreadsheet (CSV) for the match report" ${opsLog().length?'':'disabled'}>⬇ CSV</button></div>`;
+  if(!L.length) h+=`<p class="ops-empty">${opsLog().length?'No entries match this filter.':(w?'Nothing logged yet. Type what happens above and press Log (or Ctrl+Enter). Every entry gets the time and your account automatically.':'Nothing logged yet for this match.')}</p>`;
+  let lastDay='';
+  for(const e of L){ const C=LOG_CATS[e.cat]||LOG_CATS.info, P=LOG_PRI[e.pri]||LOG_PRI.low, cl=e.st==='closed', day=opsD(e.t);
+    if(day!==lastDay){ h+=`<div class="ops-day">${esc(day)}</div>`; lastDay=day; }
+    const upd=(Array.isArray(e.upd)?e.upd:[]).filter(u=>u&&u.text);
+    const fresh=opsSeen && !opsSeen.has(e.id);
+    h+=`<div class="ops-e ${cl?'cl':''} ${fresh?'new':''}" data-id="${esc(e.id)}" style="border-left-color:${C.c}">
+      <div class="ops-h"><b class="ops-time">${esc(opsT(e.t))}</b><span class="ops-cat" style="background:${C.c}">${esc(C.l)}</span>${e.pri!=='low'?`<span class="ops-pri" style="color:${P.c}">● ${esc(P.l)}</span>`:''}${PHASES[e.ph]?`<span class="ops-ph" style="color:${PHASES[e.ph].color}">${esc(PHASES[e.ph].label)}</span>`:''}
+        <span class="ops-st ${cl?'c':'o'}">${cl?'Closed':'Open'}</span></div>
+      <div class="ops-tx">${esc(e.text)}</div>
+      ${e.loc?`<div class="ops-loc">📍 ${esc(e.loc)}</div>`:''}
+      ${upd.map(u=>`<div class="ops-u"><b>${esc(opsT(u.t))}</b> ${esc(u.text)}${u.by?` <i>· ${esc(u.by)}</i>`:''}</div>`).join('')}
+      <div class="ops-meta">${e.by?'Logged by '+esc(e.by):''}${cl&&e.ct?' · closed '+esc(opsT(e.ct))+(e.cb?' by '+esc(e.cb):''):''}</div>
+      ${w?`<div class="ops-act">${opsUpd===e.id?`<input class="ops-uin" maxlength="1000" placeholder="Update, e.g. medic on scene / resolved…"><button class="btn pri ops-usave">Add</button><button class="btn ops-ucancel">Cancel</button>`
+        :`<button class="lnk ops-upd">+ Update</button><button class="lnk ops-tog">${cl?'Re-open':'Close'}</button>${isAdm?`<button class="lnk ops-del ${opsDel===e.id?'sure':''}">${opsDel===e.id?'Click again to delete':'Delete'}</button>`:''}`}</div>`:''}
+    </div>`; }
+  return h; }
+function opsRenderChk(){ const w=opsWrite(), C=opsChk(); const done=C.filter(c=>c.done).length;
+  let h='';
+  if(C.length) h+=`<div class="ops-prog"><div style="width:${(done/C.length*100).toFixed(1)}%"></div></div><div class="ops-progt">${done} of ${C.length} done</div>`;
+  else h+=`<p class="ops-empty">${w?'No checklist for this match yet. Start with the standard list (you can change, add and remove items) or add your own items below.':'No checklist for this match yet.'}</p>${w?'<button class="btn pri" id="opsStd">Add standard checklist</button>':''}`;
+  for(const [g,gl] of CHK_GROUPS){ const items=C.filter(c=>(CHK_GROUPS.some(x=>x[0]===c.g)?c.g:'prep')===g);
+    if(!items.length && !w) continue; const gd=items.filter(c=>c.done).length;
+    h+=`<div class="ops-g"><div class="ops-gh">${esc(gl)}<span>${items.length?gd+'/'+items.length:''}</span></div>`;
+    for(const c of items) h+=`<label class="ops-c ${c.done?'dn':''}" data-id="${esc(c.id)}"><input type="checkbox" ${c.done?'checked':''} ${w?'':'disabled'}><span class="t">${esc(c.text)}${c.done&&(c.by||c.at)?`<small>✓ ${c.at?esc(opsD(c.at)+' '+opsT(c.at)):''}${c.by?' · '+esc(c.by):''}</small>`:''}</span>${w?`<button class="ops-cx ${opsDel===c.id?'sure':''}" title="Remove">${opsDel===c.id?'Remove?':'✕'}</button>`:''}</label>`;
+    if(w) h+=`<div class="ops-cadd"><input data-g="${g}" maxlength="300" placeholder="+ Add item…"></div>`;
+    h+='</div>'; }
+  return h; }
+function opsRender(force){ opsBadge(); const p=$('#ops'); if(!p) return;
+  const L=opsLog(); if(!opsSeen || force) opsSeen=new Set(L.map(e=>e.id));
+  const fresh=L.filter(e=>!opsSeen.has(e.id));
+  if(!opsOpen){ if(fresh.length){ const e=fresh[fresh.length-1]; toast('New in the log: '+(LOG_CATS[e.cat]||LOG_CATS.info).l+' · '+String(e.text||'').slice(0,60)); } L.forEach(e=>opsSeen.add(e.id)); return; }
+  const m=matchById(currentId); $('#opsSub').textContent = m ? (m.home?'Stellenbosch FC – '+m.opp:m.opp+' – Stellenbosch FC')+' · '+kickoff(m).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : 'Default set-up';
+  const C=opsChk(); const nOpen=L.filter(e=>e.st!=='closed').length;
+  $('#opsTabs').innerHTML=`<button data-t="log" class="${opsTab==='log'?'on':''}">Live log <span>${L.length}${nOpen?' · '+nOpen+' open':''}</span></button><button data-t="chk" class="${opsTab==='chk'?'on':''}">Checklist <span>${C.length?C.filter(c=>c.done).length+'/'+C.length:''}</span></button>`;
+  $('#opsTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ opsTab=b.dataset.t; opsDel=null; opsRender(); });
+  opsForm(); const ro=!opsWrite(); $('#opsRo').style.display = ro ? '' : 'none';
+  const body=$('#opsBody'); const st=body.scrollTop; body.innerHTML = opsTab==='log' ? opsRenderLog() : opsRenderChk(); body.scrollTop=st;
+  L.forEach(e=>opsSeen.add(e.id)); }
+// klikken in de lijst (één keer gekoppeld)
+function opsBind(){ const body=$('#opsBody');
+  body.addEventListener('change',ev=>{ const t=ev.target;
+    if(t.id==='opsFilt'){ opsFilter=t.value; opsRender(); return; }
+    if(t.type==='checkbox'){ const id=t.closest('.ops-c').dataset.id, c=opsChk().find(x=>x.id===id); if(!c||!opsWrite()) return;
+      c.done=t.checked; if(c.done){ c.by=opsWho(); c.at=new Date().toISOString(); } else { delete c.by; delete c.at; } save(); opsRender(); } });
+  body.addEventListener('keydown',ev=>{ const t=ev.target; if(ev.key!=='Enter') return;
+    if(t.matches('.ops-cadd input')){ ev.preventDefault(); const v=t.value.trim(); if(!v||!opsWrite()) return; if(!Array.isArray(state.check)) state.check=[];
+      state.check.push({id:'c'+uid()+uid(), g:t.dataset.g, text:v.slice(0,300), done:false}); save(); opsRender(); const n=$('#opsBody .ops-cadd input[data-g="'+t.dataset.g+'"]'); if(n) n.focus(); }
+    else if(t.matches('.ops-uin')){ ev.preventDefault(); const b=t.parentElement.querySelector('.ops-usave'); b && b.click(); } });
+  body.addEventListener('click',ev=>{ const t=ev.target; const w=opsWrite();
+    if(t.id==='opsCsvBtn'){ opsCsv(); return; }
+    if(t.id==='opsStd' && w){ if(!Array.isArray(state.check)) state.check=[]; for(const [g] of CHK_GROUPS) for(const x of CHK_DEFAULT[g]) state.check.push({id:'c'+uid()+uid(), g, text:x, done:false}); save(); opsRender(); return; }
+    if(t.classList.contains('ops-cx') && w){ ev.preventDefault(); const id=t.closest('.ops-c').dataset.id; if(opsDel!==id){ opsDel=id; opsRender(); return; } state.check=opsChk().filter(c=>c.id!==id); opsDel=null; save(); opsRender(); return; }
+    const card=t.closest('.ops-e'); if(!card||!w) return; const e=opsLog().find(x=>x.id===card.dataset.id); if(!e) return;
+    if(t.classList.contains('ops-tog')){ if(e.st==='closed'){ e.st='open'; delete e.ct; delete e.cb; } else { e.st='closed'; e.ct=new Date().toISOString(); e.cb=opsWho(); } save(); opsRender(); }
+    else if(t.classList.contains('ops-upd')){ opsUpd=e.id; opsRender(); const i=document.querySelector('#opsBody .ops-e[data-id="'+CSS.escape(e.id)+'"] .ops-uin'); i&&i.focus(); }
+    else if(t.classList.contains('ops-ucancel')){ opsUpd=null; opsRender(); }
+    else if(t.classList.contains('ops-usave')){ const v=card.querySelector('.ops-uin').value.trim(); if(!v) return; if(!Array.isArray(e.upd)) e.upd=[]; e.upd.push({id:'u'+uid()+uid(), t:new Date().toISOString(), by:opsWho(), text:v.slice(0,1000)}); opsUpd=null; save(); opsRender(); }
+    else if(t.classList.contains('ops-del')){ try{ if(Auth.role()!=='admin') return; }catch(x){ return; } if(opsDel!==e.id){ opsDel=e.id; opsRender(); return; } state.log=opsLog().filter(x=>x.id!==e.id); opsDel=null; save(); opsRender(); } });
+  $('#opsAdd').onclick=opsAdd;
+  $('#opsText').addEventListener('keydown',ev=>{ if(ev.key==='Enter' && (ev.ctrlKey||ev.metaKey)){ ev.preventDefault(); opsAdd(); } });
+  $('#opsBtn').onclick=opsToggle; $('#opsClose').onclick=opsClose;
+}
+opsBind();
+window.__SFC_OPS={render:opsRender, toggle:opsToggle};
+
 renderLib(); renderMenu(); Auth.start();
 function menuTick(){ if(!$('#menu').classList.contains('hide')){ tickCountdown(); const n=new Date(); $('#mclock').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); $('#mdate').textContent=DAYS[n.getDay()]+' '+n.getDate()+' '+MONTHS[n.getMonth()]; } }
 menuTick(); setInterval(menuTick,1000);
