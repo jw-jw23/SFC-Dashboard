@@ -5424,7 +5424,7 @@ function buildDHL(group){
   dhlTier(group,{F:G.F2,d:G.D2,N:G.N2,maxN:40,y0:G.Y2,rs:G.RS2,cuts:cuts2,soffit:0.6,back:1.1,K:720,soffitGap:ph=>G.VOM.some(v=>aD(ph,v)*G.F2(ph)*1.12<G.VW/2+0.2)?[vI0,vI1]:null});
   // voorkant tweede ring: LED-lint met gele DHL-banden (foto's 2021+)
   { const tx=canvasTex(512,48,g=>{ g.fillStyle='#0c0d0f'; g.fillRect(0,0,512,48); g.fillStyle='#ffcc00'; g.fillRect(0,0,256,48); g.fillStyle='#d40511'; g.font='italic bold 38px Arial,Helvetica,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('DHL',128,26); g.fillStyle='#ffcc00'; g.font='bold 22px Arial,Helvetica,sans-serif'; g.fillText('DHL STADIUM',384,25); });
-    tx.wrapS=THREE.RepeatWrapping; dhlBand(group,ph=>G.F2(ph)-0.02,ph=>G.F2(ph)-0.02,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.35,roughness:.5,side:dbl}),{K:512,rep:48}); dhlBand(group,ph=>G.F2(ph)+0.06,ph=>G.F2(ph)+0.06,G.Y2-1.25,G.Y2+0.02,new THREE.MeshStandardMaterial({color:0x2c2f33,roughness:.8,side:dbl}),{K:512}); } /* achterkant LED-band donker (8 dec: van achteren las je gespiegelde tekst) */
+    tx.wrapS=THREE.RepeatWrapping; dhlBand(group,ph=>G.F2(ph)-0.02,ph=>G.F2(ph)-0.02,G.Y2-0.85,G.Y2+0.02,new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.35,roughness:.5,side:dbl}),{K:512,rep:48}); dhlBand(group,ph=>G.F2(ph)+0.06,ph=>G.F2(ph)+0.06,G.Y2-0.85,G.Y2+0.02,new THREE.MeshStandardMaterial({color:0x2c2f33,roughness:.8,side:dbl}),{K:512}); } /* achterkant LED-band donker (8 dec: van achteren las je gespiegelde tekst) */
   // trappenhuizen in de tweede ring (kopse kanten): trap vanaf de omloop op Level 02 naar een vomitorium halverwege de ring.
   // 360-foto blok 226 (2010): open voorstuk met schuine wangen en borstwering, daarachter een latei met een rond donkergrijs nummerbord; rijen lopen over de trap door
   const MIDA=DHL_BLK.mid.map(p=>{ const q=BM(...p); return Math.atan2(q[1],q[0]); }); // blokken 204–229 (stadionkaart)
@@ -5455,7 +5455,15 @@ function buildDHL(group){
       const rx=-Math.sin(d.v), rz=Math.cos(d.v), R=0.45, vv=pos.length/3; for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]) pos.push(d.p[0]+rx*sx*R,d.p[1]+sy*R,d.p[2]+rz*sx*R);
       const u0=cx/cv.width,u1=(cx+cw)/cv.width,v0=1-(cy+cw)/cv.height,v1=1-cy/cv.height; uv.push(u0,v0,u1,v0,u1,v1,u0,v1); idx.push(vv,vv+1,vv+2,vv,vv+2,vv+3); });
     const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.6,side:dbl}))); }
+    const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.6,side:dbl})));
+    { /* groene bewegwijzering in de omloop Level 02, onder elk trappenhuis van de middenring: bloknummer + pijl (galerijfoto 10; nummer = dichtstbijzijnde 2xx-blok, schatting) */
+      const C2=8, sw=96, sh=64, cv2=document.createElement('canvas'); cv2.width=C2*sw; cv2.height=Math.ceil(discs.length/C2)*sh; const g2=cv2.getContext('2d'), p2=[], u2=[], i2=[];
+      discs.forEach((d,k)=>{ const cx=(k%C2)*sw, cy=Math.floor(k/C2)*sh; g2.fillStyle='#0d7a3e'; g2.fillRect(cx,cy,sw,sh); g2.strokeStyle='#fff'; g2.lineWidth=3; g2.strokeRect(cx+4,cy+4,sw-8,sh-8); g2.fillStyle='#fff'; g2.font='bold 24px Arial,Helvetica,sans-serif'; g2.textAlign='center'; g2.textBaseline='middle'; g2.fillText(d.nr,cx+sw/2,cy+22); g2.fillText('\u2191',cx+sw/2,cy+47);
+        const F=G.F2(d.v), r=F+1.4, y=G.Y2-1.55, c=Math.cos(d.v), s=Math.sin(d.v), rx=-s, rz=c, W=0.45, Hh=0.3, vv=p2.length/3; for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]) p2.push(r*c+rx*sx*W, y+sy*Hh, r*s+rz*sx*W);
+        const u0=cx/cv2.width,u1=(cx+sw)/cv2.width,v0=1-(cy+sh)/cv2.height,v1=1-cy/cv2.height; u2.push(u0,v0,u1,v0,u1,v1,u0,v1); i2.push(vv,vv+1,vv+2,vv,vv+2,vv+3);
+        vBeam(group,[r*c,y+Hh,r*s],[r*c,G.Y2-0.6+(r-F)/G.D2*G.RS2(d.v)+0.15,r*s],0.03,0.03,wallRail); });
+      const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(p2,3)); gg.setAttribute('uv',new THREE.Float32BufferAttribute(u2,2)); gg.setIndex(i2); gg.computeVertexNormals();
+      const t2=new THREE.CanvasTexture(cv2); t2.colorSpace=THREE.SRGBColorSpace; group.add(new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:t2,emissive:0xffffff,emissiveMap:t2,emissiveIntensity:.35,roughness:.6,side:dbl}))); } }
   // --- suites op de lange zijden (Level 05–08, plattegronden): per laag een balkon met 3–5 rijen stoelen, glazen pui en vloerplaat ---
   const off=R=>ph=>G.F2(ph)+(R-67.6), FTp=ph=>G.seR(132,146,2.2,ph), HRp=ph=>46+1*Math.cos(2*ph), MR=(ph,y)=>{ if(y<=DHL_H+4) return G.G(ph); const f=Math.min(1,(y-DHL_H-4)/(HRp(ph)-DHL_H-4)); return G.MB(ph)+(FTp(ph)-G.MB(ph))*(1-(1-f)*(1-f)); }; /* gevelprofiel: onderaan schuin naar buiten, bovenaan verticaal (foto's vanaf zee en Signal Hill) */
   const glassM=new THREE.MeshStandardMaterial({color:0x2b3a46,roughness:.08,metalness:.6,emissive:0x0b141c,side:dbl}), slabM=new THREE.MeshStandardMaterial({color:0xecebe7,roughness:.6,side:dbl});
@@ -5535,7 +5543,7 @@ function buildDHL(group){
     const MID=MIDA;
     const UP=DHL_BLK.up.map(p=>ang(BM(...p)));
     LOW.forEach((ph,i)=>{ const z='BBBBBGGGGGGGRRRRRRRRRRYYYYYYYBBBB'[i]; items.push({nr:String(100+i),z,r:G.LB(ph)-0.24,ph,y:DHL_H+0.55,w:1.5,h:0.62}); }); // aan de reling boven de onderring
-    MID.forEach((ph,i)=>{ const z='BGGGGGGGRRRRRRRRRRYYYYYYYB'[i]; items.push({nr:String(204+i),z,r:G.F2(ph)-0.08,ph,y:G.Y2-0.62,w:1.7,h:0.9}); }); // op het LED-lint van de tweede ring
+    MID.forEach((ph,i)=>{ const z='BGGGGGGGRRRRRRRRRRYYYYYYYB'[i]; items.push({nr:String(204+i),z,r:G.F2(ph)-0.08,ph,y:G.Y2-0.42,w:1.4,h:0.72}); }); // op het LED-lint van de tweede ring
     UP.forEach((ph,i)=>{ const z=(i<12?'BBGGGGGGGGRR':'RRYYYYYYYYBB')[i%12], n=i<12?304+i:310+i; if(G.isSide(ph)) return; items.push({nr:String(n),z,r:U0(ph)-0.08,ph,y:UY-0.7,w:1.8,h:0.9}); }); // op de achterwand van de tweede ring
     const C=10, cw=128, ch=64, Rn=Math.ceil(items.length/C), cv=document.createElement('canvas'); cv.width=C*cw; cv.height=Rn*ch; const g=cv.getContext('2d'); const pos=[], uv=[], idx=[];
     items.forEach((it,k)=>{ const cx=(k%C)*cw, cy=Math.floor(k/C)*ch; g.fillStyle='#16181b'; g.fillRect(cx,cy,cw,ch); g.fillStyle='#ffcc00'; g.fillRect(cx+4,cy+4,cw-8,ch-8); g.fillStyle=Z[it.z]; g.fillRect(cx+4,cy+4,12,ch-8);
