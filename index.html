@@ -1245,6 +1245,21 @@ body.mob .hbtn{width:36px}
   body.mob .v3joy{width:104px;height:104px}
 }
 /* ============ LIVE LOG & CHECKLIST ============ */
+.tl-ko{flex:1;font-size:13px;color:var(--muted);align-self:center}.tl-ko b{color:var(--ink);font-family:"Barlow Condensed";font-size:17px}
+.tl-help{font-size:11.5px;color:var(--muted);margin:0 0 8px;line-height:1.45}
+.tl-r{display:flex;gap:10px;padding:7px 6px;border-bottom:1px solid var(--line);border-radius:6px}
+.tl-t0{flex:none;width:92px;font-family:"Barlow Condensed";font-size:17px;font-weight:600;line-height:1.1}.tl-t0 small{display:block;font-family:Inter,sans-serif;font-size:10.5px;color:var(--muted);font-weight:500}
+.tl-b{flex:1;font-size:13px;line-height:1.35}.tl-b div{font-size:12px;color:var(--muted)}
+.tl-r.txt .tl-t0{color:var(--muted);font-size:14px}
+.tl-r.past{opacity:.45}.tl-r.next{background:#fff3cf}.tl-r.now{background:#e6f2ea}
+.tl-tag{margin-left:6px;font-size:10px;font-weight:800;letter-spacing:.06em;background:var(--maroon);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:1px}.tl-r.now .tl-tag{background:#1e8a4c}
+.tl-er{display:grid;grid-template-columns:1fr 74px 74px 24px;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tl-er input{min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12.5px}.tl-er .tl-n{grid-column:1/4;font-size:12px;color:var(--muted)}
+.tl-er input.bad{border-color:#e0362c;background:#fdecea}
+.tl-x{border:0;background:transparent;color:var(--muted);font-size:12px;padding:0}.tl-x.sure{color:#b3261e;font-size:10px}
+.ops-body>#tlAdd,.ops-body>#tlStd{margin-top:10px}
+.tlnext{margin-top:2px}
+
 #menuChk{margin-top:24px}
 .mc-empty{margin:4px 0 10px;font-size:14px;opacity:.85}
 .mc-prog{height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin-bottom:10px}.mc-prog div{height:100%;background:#4cc27f;transition:width .3s}
@@ -1261,7 +1276,9 @@ body.mob .hbtn{width:36px}
 .opsbtn.on{background:var(--gold);color:var(--maroon-d);border-color:var(--gold)}
 .opsbtn .n{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;border-radius:9px;background:#e0362c;color:#fff;font-size:11px;line-height:18px;padding:0 5px;font-weight:700}
 #ops{position:absolute;top:0;right:0;bottom:0;width:390px;background:#fff;z-index:1002;box-shadow:-8px 0 30px rgba(40,10,20,.18);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column}
-#ops.open{transform:none}
+#ops{visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+#ops.open{transform:none;visibility:visible;transition:transform .22s ease,visibility 0s}
+.stage{overflow:clip}
 .ops-head{display:flex;align-items:flex-start;gap:10px;background:var(--maroon);color:#fff;padding:12px 14px;border-bottom:3px solid var(--gold)}
 .ops-head b{font-family:"Barlow Condensed";font-size:20px;letter-spacing:.05em;text-transform:uppercase;display:block}
 .ops-head small{opacity:.85;font-size:12px}
@@ -2564,7 +2581,7 @@ function renderMenu(){
       <div class="vs"><div class="tm">Stellenbosch FC</div><div class="v">vs</div><div class="tm">${esc(nh.opp)}</div></div>
       <div class="nextmeta">${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · kick-off ${esc(nh.time)} · ${esc(venueOf(nh).name)}</div>
       <div class="cd" id="cd"></div>
-      <div class="nextmeta">${planCount(p)?'✓ Set-up ready: '+planCount(p)+' items':'No security set-up for this match yet'}</div>
+      <div class="nextmeta">${planCount(p)?'✓ Set-up ready: '+planCount(p)+' items':'No security set-up for this match yet'}</div>${tlNextLine(nh)}
       <button class="go">Open security map →</button><br><button class="chdt" id="nextChdt">✎ Change date / time</button>`;
     $('#nextCard').onclick=()=>openPlan(nh.id);
     $('#nextChdt').onclick=e=>{ e.stopPropagation(); editFx(nh.id); };
@@ -3266,10 +3283,10 @@ function opsRender(force){ opsBadge(); const p=$('#ops'); if(!p) return;
   if(!opsOpen){ if(fresh.length){ const e=fresh[fresh.length-1]; toast('New in the log: '+(LOG_CATS[e.cat]||LOG_CATS.info).l+' · '+String(e.text||'').slice(0,60)); } L.forEach(e=>opsSeen.add(e.id)); return; }
   const m=matchById(currentId); $('#opsSub').textContent = m ? (m.home?'Stellenbosch FC – '+m.opp:m.opp+' – Stellenbosch FC')+' · '+kickoff(m).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : 'Default set-up';
   const C=opsChk(); const nOpen=L.filter(e=>e.st!=='closed').length;
-  $('#opsTabs').innerHTML=`<button data-t="log" class="${opsTab==='log'?'on':''}">Live log <span>${L.length}${nOpen?' · '+nOpen+' open':''}</span></button><button data-t="chk" class="${opsTab==='chk'?'on':''}">Checklist <span>${C.length?C.filter(c=>c.done).length+'/'+C.length:''}</span></button>`;
+  $('#opsTabs').innerHTML=`<button data-t="log" class="${opsTab==='log'?'on':''}">Live log <span>${L.length}${nOpen?' · '+nOpen+' open':''}</span></button><button data-t="chk" class="${opsTab==='chk'?'on':''}">Checklist <span>${C.length?C.filter(c=>c.done).length+'/'+C.length:''}</span></button><button data-t="tl" class="${opsTab==='tl'?'on':''}">Timeline</button>`;
   $('#opsTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ opsTab=b.dataset.t; opsDel=null; opsRender(); });
   opsForm(); const ro=!opsWrite(); $('#opsRo').style.display = ro ? '' : 'none';
-  const body=$('#opsBody'); const st=body.scrollTop; body.innerHTML = opsTab==='log' ? opsRenderLog() : opsRenderChk(); body.scrollTop=st;
+  const body=$('#opsBody'); const st=body.scrollTop; body.innerHTML = opsTab==='log' ? opsRenderLog() : opsTab==='tl' ? tlRender() : opsRenderChk(); body.scrollTop=st;
   L.forEach(e=>opsSeen.add(e.id)); }
 // klikken in de lijst (één keer gekoppeld)
 function opsBind(){ const body=$('#opsBody');
@@ -3319,6 +3336,49 @@ function menuChk(nh){ const el=$('#menuChk'); if(!el) return; let r=null; try{ r
   const mo=$('#mcMore'); if(mo) mo.onclick=()=>{ menuChkAll=!menuChkAll; menuChk(nh); };
   $('#mcGo').onclick=()=>{ openPlan(nh.id); opsTab='chk'; if(!opsOpen) opsToggle(); else opsRender(); };
 }
+/* ============ TIJDSCHEMA per wedstrijd (Jurre 9 dec, voorbeeld Byers 'Security Information') ============ */
+// plan.sched=[{id,label,from,to,note}]; from/to: 'KO-2:00' (meeschuivend met de aftrap), '17:30' (vast), 'TBC' of leeg (alleen tekst)
+const TL_DEFAULT=[['Security on site','KO-9:30'],['Security pre-posting','KO-9:30'],['Prep of venue','KO-9:30'],['Security briefing / training','KO-8:30','','Site walk and briefing with managers & supervisors'],['Start of vendors prep','KO-7:30','KO-4:30'],
+  ['Security full deployment','KO-5:30','KO-5:00'],['Security sweep','KO-5:00'],['Kitting team in stadium (change room prep)','KO-4:00'],['VOC open','KO-3:30'],['VOC briefing','KO-3:00'],['Match commissioner on site (stadium inspection)','TBC'],
+  ['Match officials arrive','KO-2:00'],['Team bus A arrives','KO-2:00'],['Team bus B arrives','KO-1:55'],['Gates open','KO-2:00','','Security in place for an earlier opening if needed'],['Kick-off','KO'],['Gates close','KO+1:30'],
+  ['Team buses leave','KO+2:00','','About 1 hour after the match, TBC'],['Venue closed','KO+3:00'],['VOC close','KO+3:00'],
+  ['Turnstiles open','','','All gates / turnstiles'],['Emergency gates','','','All emergency gates open and manned'],['Road closures','TBC'],['VOC commander',''],['Bars open','','','N/A']];
+let tlEdit=false;
+function tlKO(pl,m){ const e=(pl&&pl.event)||{}; return toMin(e.time) ?? toMin(m&&m.time) ?? 15*60+30; }
+function tlParse(v,ko){ v=String(v||'').trim(); if(!v) return {t:null}; if(/^tbc$/i.test(v)) return {t:null,tbc:true};
+  let x=/^KO\s*(?:([+-])\s*(\d{1,2})(?::(\d{2}))?)?$/i.exec(v); if(x){ const off=x[1]?(x[1]==='-'?-1:1)*((+x[2])*60+(+(x[3]||0))):0; return {t:ko+off, rel:true}; }
+  x=/^(\d{1,2})[:.h](\d{2})$/.exec(v); if(x && +x[1]<24 && +x[2]<60) return {t:(+x[1])*60+(+x[2])}; return {t:null,bad:true}; }
+function tlRows(pl,m){ const ko=tlKO(pl,m); return ((pl&&Array.isArray(pl.sched))?pl.sched:[]).filter(r=>r&&r.id).map((r,i)=>{ const a=tlParse(r.from,ko), b=tlParse(r.to,ko); return {r,i,a,b}; }); }
+function tlSorted(rows){ return rows.slice().sort((x,y)=>{ const tx=x.a.t, ty=y.a.t; if(tx==null&&ty==null) return x.i-y.i; if(tx==null) return 1; if(ty==null) return -1; return tx-ty || x.i-y.i; }); }
+function tlToday(pl,m){ const d=(pl&&pl.event&&pl.event.date)||(m&&m.date)||''; const now=new Date(); const today=now.toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
+  return d===today ? toMin(now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Africa/Johannesburg'})) : null; }
+function tlNextLine(nh){ const pl=db.plans[planKey(nh)]; const rows=tlSorted(tlRows(pl,nh)).filter(x=>x.a.t!=null); if(!rows.length) return '';
+  const n=tlToday(pl,nh); let x;
+  if(n!=null){ x=rows.find(o=>o.a.t>=n); if(!x) return ''; return `<div class="nextmeta tlnext">⏱ Next: <b>${esc(x.r.label)}</b> ${hm(x.a.t)}</div>`; }
+  x=rows.find(o=>/gates? open/i.test(o.r.label))||rows[0]; return `<div class="nextmeta tlnext">⏱ ${esc(x.r.label)} ${hm(x.a.t)} · timeline ${rows.length} times</div>`; }
+function tlRender(){ const w=opsWrite(), m=matchById(currentId), pl=state, ko=tlKO(pl,m), rows=tlRows(pl,m);
+  if(!rows.length){ tlEdit=false; return `<p class="ops-empty">${w?'No timeline for this match yet. The standard timeline uses times relative to kick-off (e.g. Gates open = KO −2:00), so they move along when the kick-off changes. You can change every line.':'No timeline for this match yet.'}</p>${w?'<button class="btn pri" id="tlStd">Add standard timeline</button>':''}`; }
+  let h=`<div class="ops-bar"><span class="tl-ko">Kick-off <b>${hm(ko)}</b></span>${w?`<button class="btn ${tlEdit?'pri':''}" id="tlEd">${tlEdit?'✓ Done':'✎ Edit timeline'}</button>`:''}</div>`;
+  if(tlEdit){ h+=`<p class="tl-help">Time: <b>KO-2:00</b> / <b>KO+1:30</b> (moves with the kick-off), <b>17:30</b> (fixed), <b>TBC</b>, or empty for a text line.</p>`;
+    for(const x of rows) h+=`<div class="tl-er" data-id="${esc(x.r.id)}"><input class="tl-l" data-f="label" value="${esc(x.r.label)}" placeholder="What" maxlength="120"><input class="tl-t ${x.a.bad?'bad':''}" data-f="from" value="${esc(x.r.from||'')}" placeholder="From" maxlength="12"><input class="tl-t ${x.b.bad?'bad':''}" data-f="to" value="${esc(x.r.to||'')}" placeholder="Until" maxlength="12"><button class="tl-x ${opsDel===x.r.id?'sure':''}" title="Remove">${opsDel===x.r.id?'Remove?':'✕'}</button><input class="tl-n" data-f="note" value="${esc(x.r.note||'')}" placeholder="Note (optional)" maxlength="300"></div>`;
+    h+=`<button class="btn" id="tlAdd">+ Add line</button>`; return h; }
+  const n=tlToday(pl,m); const S=tlSorted(rows); const nextId=n!=null ? (S.find(x=>x.a.t!=null && x.a.t>=n)||{r:{}}).r.id : null;
+  for(const x of S){ const has=x.a.t!=null, past=n!=null&&has&&(x.b.t!=null?x.b.t:x.a.t)<n, now=n!=null&&has&&x.b.t!=null&&x.a.t<=n&&n<=x.b.t;
+    const tm = has ? hm(x.a.t)+(x.b.t!=null?'–'+hm(x.b.t):'') : (x.a.tbc?'TBC':'');
+    h+=`<div class="tl-r ${past?'past':''} ${now?'now':''} ${x.r.id===nextId&&!now?'next':''} ${has?'':'txt'}"><div class="tl-t0">${esc(tm)}${x.a.rel&&x.r.label!=='Kick-off'?`<small>${esc(String(x.r.from).replace(/\s+/g,'').replace('-','−'))}</small>`:''}</div><div class="tl-b"><b>${esc(x.r.label)}</b>${now?'<span class="tl-tag">NOW</span>':x.r.id===nextId?'<span class="tl-tag">NEXT</span>':''}${x.r.note?`<div>${esc(x.r.note)}</div>`:''}</div></div>`; }
+  return h; }
+function tlBind(){ const body=$('#opsBody');
+  body.addEventListener('click',ev=>{ const t=ev.target; if(!opsWrite()) return;
+    if(t.id==='tlStd'){ state.sched=TL_DEFAULT.map(([label,from,to,note])=>({id:'s'+uid()+uid(),label,from:from||'',to:to||'',note:note||''})); save(); opsRender(); }
+    else if(t.id==='tlEd'){ tlEdit=!tlEdit; opsDel=null; opsRender(); }
+    else if(t.id==='tlAdd'){ if(!Array.isArray(state.sched)) state.sched=[]; state.sched.push({id:'s'+uid()+uid(),label:'',from:'',to:'',note:''}); save(); opsRender(); const ls=body.querySelectorAll('.tl-l'); ls.length&&ls[ls.length-1].focus(); }
+    else if(t.classList.contains('tl-x')){ const id=t.closest('.tl-er').dataset.id; if(opsDel!==id){ opsDel=id; opsRender(); return; } state.sched=state.sched.filter(r=>r.id!==id); opsDel=null; save(); opsRender(); } });
+  body.addEventListener('change',ev=>{ const t=ev.target; if(!t.closest('.tl-er')||!opsWrite()) return; const r=(state.sched||[]).find(x=>x.id===t.closest('.tl-er').dataset.id); if(!r) return;
+    const f=t.dataset.f; if(!['label','from','to','note'].includes(f)) return; r[f]=t.value.trim(); save();
+    if(f==='from'||f==='to'){ const ok=!tlParse(r[f],0).bad; t.classList.toggle('bad',!ok); } });
+  setInterval(()=>{ if(opsOpen && opsTab==='tl' && !tlEdit) opsRender(); },30000);
+}
+tlBind();
 opsBind();
 window.__SFC_OPS={render:opsRender, toggle:opsToggle};
 
