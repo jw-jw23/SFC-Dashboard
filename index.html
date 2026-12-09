@@ -1098,6 +1098,16 @@ body.ro #editBtn,body.ro #resetBtn,body.nomatch #addFxBtn,body.nomatch .fx .del,
 .hbtn{display:none;border:0;background:rgba(0,0,0,.25);color:#fff;width:38px;height:36px;border-radius:9px;padding:0;place-items:center;flex:none}
 .hbtn svg{width:20px;height:20px;display:block}
 #sideShade{display:none}
+.main{position:relative}
+#sideTog{position:absolute;top:50%;left:330px;z-index:1001;transform:translateY(-50%);width:20px;height:56px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 9px 9px 0;background:var(--panel);color:var(--maroon);box-shadow:3px 0 8px rgba(40,10,20,.12);cursor:pointer;display:grid;place-items:center}
+#sideTog:hover{background:#fff;width:24px}
+#sideTog svg{width:14px;height:14px;transition:transform .15s}
+@media (max-width:1100px){ #sideTog{left:280px} }
+body.sidecol:not(.mob) .main{grid-template-columns:minmax(0,1fr)}
+body.sidecol:not(.mob) .main>aside{display:none}
+body.sidecol #sideTog{left:0}
+body.sidecol #sideTog svg{transform:rotate(180deg)}
+body.mob #sideTog{display:none}
 .v3joy{display:none}
 body.mob{font-size:14px;-webkit-text-size-adjust:100%}
 body.mob .app{height:100dvh;grid-template-rows:auto minmax(0,1fr)}
@@ -1371,6 +1381,7 @@ body.mob .ops-c{padding:8px 2px}body.mob .ops-c input{width:20px;height:20px}
 
 <div class="main">
 <div id="sideShade"></div>
+<button id="sideTog" title="Hide side panel" aria-label="Hide side panel" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
 <aside>
   <div class="sidehead"><span>Plan &amp; layers</span><button id="sideClose" title="Close" aria-label="Close">×</button></div>
   <div class="sec ph-sec" id="phaseSec"></div>
@@ -2658,6 +2669,9 @@ $('#toMenu').onclick=showMenu; $('#homeBtn').onclick=()=>{ sidePanel(false); sho
 /* ---- telefoon: zijbalk als schuiflade, kaart volgt de grootte van het vlak ---- */
 function sidePanel(on){ document.body.classList.toggle('side',!!on && isMob()); }
 $('#sideBtn').onclick=e=>{ e.stopPropagation(); sidePanel(!document.body.classList.contains('side')); };
+function sideCollapse(on){ document.body.classList.toggle('sidecol',!!on); const b=$('#sideTog'); if(b){ const t=on?'Show side panel':'Hide side panel'; b.title=t; b.setAttribute('aria-label',t); b.setAttribute('aria-expanded',on?'false':'true'); } try{ localStorage.setItem('sfc-side-collapsed',on?'1':'0'); }catch(e){} }
+try{ if(localStorage.getItem('sfc-side-collapsed')==='1') sideCollapse(true); }catch(e){}
+$('#sideTog').onclick=e=>{ e.stopPropagation(); sideCollapse(!document.body.classList.contains('sidecol')); };
 $('#sideShade').onclick=()=>sidePanel(false); $('#sideClose').onclick=()=>sidePanel(false);
 document.querySelector('aside').addEventListener('click',e=>{ if(isMob() && e.target.closest('.li,tr.z')) setTimeout(()=>sidePanel(false),120); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') sidePanel(false); });
