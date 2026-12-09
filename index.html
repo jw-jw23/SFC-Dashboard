@@ -1235,6 +1235,18 @@ body.mob .hbtn{width:36px}
   body.mob .v3joy{width:104px;height:104px}
 }
 /* ============ LIVE LOG & CHECKLIST ============ */
+#menuChk{margin-top:24px}
+.mc-empty{margin:4px 0 10px;font-size:14px;opacity:.85}
+.mc-prog{height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin-bottom:10px}.mc-prog div{height:100%;background:#4cc27f;transition:width .3s}
+.mc-g{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-l);opacity:.8;margin:10px 0 3px}
+.mc-i{display:flex;gap:9px;align-items:flex-start;padding:6px 4px;font-size:14px;line-height:1.35;border-radius:7px;cursor:pointer;transition:opacity .3s}
+.mc-i:hover{background:rgba(255,255,255,.06)}.mc-i input{width:17px;height:17px;margin-top:1px;flex:none;accent-color:#4cc27f}
+.mc-i.dn{opacity:.35;text-decoration:line-through}
+.mc-more{border:0;background:transparent;color:var(--gold-l);font-weight:600;padding:4px;font-size:13px}
+.mc-log{margin-top:10px;font-size:13px;color:#ffb4ab}
+.mc-std,.mc-go{display:block;width:100%;margin-top:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:10px;font-weight:700}
+.mc-std{background:var(--gold);color:var(--maroon-d);border-color:var(--gold)}
+
 .opsbtn{position:relative;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
 .opsbtn.on{background:var(--gold);color:var(--maroon-d);border-color:var(--gold)}
 .opsbtn .n{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;border-radius:9px;background:#e0362c;color:#fff;font-size:11px;line-height:18px;padding:0 5px;font-weight:700}
@@ -1309,6 +1321,7 @@ body.mob .ops-c{padding:8px 2px}body.mob .ops-c input{width:20px;height:20px}
   <div class="mgrid">
     <div>
       <div class="mcard next" id="nextCard"></div>
+      <div class="mcard mchk" id="menuChk" style="display:none"></div>
     </div>
     <div class="mcard">
       <div class="mlabel">Fixtures 2026/27
@@ -2544,8 +2557,8 @@ function renderMenu(){
       <button class="go">Open security map →</button><br><button class="chdt" id="nextChdt">✎ Change date / time</button>`;
     $('#nextCard').onclick=()=>openPlan(nh.id);
     $('#nextChdt').onclick=e=>{ e.stopPropagation(); editFx(nh.id); };
-    tickCountdown();
-  } else { $('#nextCard').innerHTML='<div class="mlabel">Next home match</div><p>No more home matches in the schedule.</p>'; $('#nextCard').onclick=null; }
+    tickCountdown(); menuChk(nh);
+  } else { $('#nextCard').innerHTML='<div class="mlabel">Next home match</div><p>No more home matches in the schedule.</p>'; $('#nextCard').onclick=null; menuChk(null); }
 
   const now=Date.now()-2*3600e3;
   let list=db.matches.filter(m=>(!fxHomeOnly||m.home) && !m.postponed && (fxPeriod==='next' ? kickoff(m).getTime()>=now : kickoff(m).getTime()<now)).sort((a,b)=>kickoff(a)-kickoff(b));
@@ -3267,6 +3280,30 @@ function opsBind(){ const body=$('#opsBody');
   $('#opsAdd').onclick=opsAdd;
   $('#opsText').addEventListener('keydown',ev=>{ if(ev.key==='Enter' && (ev.ctrlKey||ev.metaKey)){ ev.preventDefault(); opsAdd(); } });
   $('#opsBtn').onclick=opsToggle; $('#opsClose').onclick=opsClose;
+}
+/* checklist van de eerstvolgende thuiswedstrijd op het startscherm (Jurre 9 dec) */
+let menuChkAll=false;
+function menuChk(nh){ const el=$('#menuChk'); if(!el) return; let r=null; try{ r=Auth.role(); }catch(e){}
+  if(!nh || !r || r==='steward'){ el.style.display='none'; return; }
+  const key=planKey(nh), p=db.plans[key], C=(p&&Array.isArray(p.check)?p.check:[]).filter(c=>c&&c.id), w=Auth.canWrite('plan:'+key);
+  const done=C.filter(c=>c.done).length, open=C.filter(c=>!c.done), lOpen=(p&&Array.isArray(p.log)?p.log:[]).filter(e=>e&&e.id&&e.st!=='closed').length;
+  const gl=g=>(CHK_GROUPS.find(x=>x[0]===g)||CHK_GROUPS[0])[1];
+  let h=`<div class="mlabel">Match checklist <span>${C.length?done+' / '+C.length+' done':''}</span></div>`;
+  if(!C.length) h+=`<p class="mc-empty">No checklist for ${esc(nh.opp)} yet.</p>${w?'<button class="mc-std" id="mcStd">Add standard checklist</button>':''}`;
+  else { h+=`<div class="mc-prog"><div style="width:${(done/C.length*100).toFixed(1)}%"></div></div>`;
+    if(!open.length) h+=`<p class="mc-empty">✓ Everything on the list is done.</p>`;
+    const show=menuChkAll?open:open.slice(0,8); let lastG='';
+    for(const c of show){ const g=CHK_GROUPS.some(x=>x[0]===c.g)?c.g:'prep'; if(g!==lastG){ h+=`<div class="mc-g">${esc(gl(g))}</div>`; lastG=g; }
+      h+=`<label class="mc-i" data-id="${esc(c.id)}"><input type="checkbox" ${w?'':'disabled'}><span>${esc(c.text)}</span></label>`; }
+    if(open.length>8) h+=`<button class="mc-more" id="mcMore">${menuChkAll?'Show less':'+ '+(open.length-8)+' more open'}</button>`; }
+  if(lOpen) h+=`<div class="mc-log">📋 ${lOpen} open log entr${lOpen===1?'y':'ies'}</div>`;
+  h+=`<button class="mc-go" id="mcGo">Open full checklist &amp; log →</button>`;
+  el.innerHTML=h; el.style.display='';
+  el.querySelectorAll('.mc-i input').forEach(cb=>cb.onchange=()=>{ if(!Auth.canWrite('plan:'+key)) return; const pl=getPlan(key); const c=(pl.check||[]).find(x=>x.id===cb.closest('.mc-i').dataset.id); if(!c) return;
+    c.done=cb.checked; if(c.done){ c.by=opsWho(); c.at=new Date().toISOString(); } save(); const row=cb.closest('.mc-i'); row.classList.add('dn'); setTimeout(()=>menuChk(nh),450); });
+  const st=$('#mcStd'); if(st) st.onclick=()=>{ const pl=getPlan(key); if(!Array.isArray(pl.check)) pl.check=[]; for(const [g] of CHK_GROUPS) for(const x of CHK_DEFAULT[g]) pl.check.push({id:'c'+uid()+uid(), g, text:x, done:false}); save(); menuChk(nh); };
+  const mo=$('#mcMore'); if(mo) mo.onclick=()=>{ menuChkAll=!menuChkAll; menuChk(nh); };
+  $('#mcGo').onclick=()=>{ openPlan(nh.id); opsTab='chk'; if(!opsOpen) opsToggle(); else opsRender(); };
 }
 opsBind();
 window.__SFC_OPS={render:opsRender, toggle:opsToggle};
