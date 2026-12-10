@@ -3288,7 +3288,6 @@ function opsRenderLog(){ const w=opsWrite(), isAdm=(()=>{ try{ return Auth.role(
 function opsRenderChk(){ const w=opsWrite(), C=opsChk(); const done=C.filter(c=>c.done).length;
   let h='';
   if(C.length){ h+=`<div class="ops-prog"><div style="width:${(done/C.length*100).toFixed(1)}%"></div></div><div class="ops-progt">${done} of ${C.length} done</div>`;
-    if(w) h+=`<button class="lnk ops-stdadd ${opsDel==='chkReset'?'sure':''}" id="opsStdReset" title="Keeps the ticks of items that stay">${opsDel==='chkReset'?'Click again: replace the whole list':'↺ Replace with the short standard list'}</button>`;
     const miss=w?chkMissing(C).length:0; if(miss) h+=`<button class="lnk ops-stdadd" id="opsStdAdd" title="Adds only the standard items this list does not have yet; your own items and ticks stay">+ Add ${miss} new standard item${miss===1?'':'s'}</button>`; }
   else h+=`<p class="ops-empty">${w?'No checklist for this match yet. Start with the standard list (you can change, add and remove items) or add your own items below.':'No checklist for this match yet.'}</p>${w?'<button class="btn pri" id="opsStd">Add standard checklist</button>':''}`;
   for(const [g,gl] of CHK_GROUPS){ const items=C.filter(c=>chkG(c.g)===g);
@@ -3321,10 +3320,6 @@ function opsBind(){ const body=$('#opsBody');
     else if(t.matches('.ops-uin')){ ev.preventDefault(); const b=t.parentElement.querySelector('.ops-usave'); b && b.click(); } });
   body.addEventListener('click',ev=>{ const t=ev.target; const w=opsWrite();
     if(t.id==='opsCsvBtn'){ opsCsv(); return; }
-    if(t.id==='opsStdReset' && w){ if(opsDel!=='chkReset'){ opsDel='chkReset'; opsRender(); return; } opsDel=null;
-      const old=new Map((state.check||[]).map(c=>[String(c.text||'').trim().toLowerCase(),c])); state.check=[];
-      for(const [g] of CHK_GROUPS) for(const x of CHK_DEFAULT[g]){ const o=old.get(x.toLowerCase()); state.check.push(o?{...o,g}:{id:'c'+uid()+uid(), g, text:x, done:false}); }
-      save(); opsRender(); toast('Checklist replaced with the standard list'); return; }
     if((t.id==='opsStd'||t.id==='opsStdAdd') && w){ const n=chkAddStd(state); save(); opsRender(); if(t.id==='opsStdAdd') toast(n+' standard item'+(n===1?'':'s')+' added'); return; }
     if(t.classList.contains('ops-cx') && w){ ev.preventDefault(); const id=t.closest('.ops-c').dataset.id; if(opsDel!==id){ opsDel=id; opsRender(); return; } state.check=opsChk().filter(c=>c.id!==id); opsDel=null; save(); opsRender(); return; }
     const card=t.closest('.ops-e'); if(!card||!w) return; const e=opsLog().find(x=>x.id===card.dataset.id); if(!e) return;
