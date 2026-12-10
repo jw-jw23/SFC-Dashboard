@@ -5223,30 +5223,38 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
   const wit=new THREE.MeshStandardMaterial({color:0xe9e8e3,roughness:.7}), beton=new THREE.MeshStandardMaterial({color:0xcdc6b6,roughness:.9}), dkM=new THREE.MeshStandardMaterial({color:0x23272b,roughness:.6}),
     rvs=new THREE.MeshStandardMaterial({color:0xc9ccce,metalness:.75,roughness:.3}), oranje=new THREE.MeshStandardMaterial({color:0xe0901e,roughness:.6}), galv=new THREE.MeshStandardMaterial({color:0xa9adb0,metalness:.6,roughness:.45});
   const bandT=canvasTex(256,40,c=>{ c.fillStyle='#ffcc00'; c.fillRect(0,0,256,40); c.fillStyle='#d40511'; c.font='italic 900 30px Arial'; c.textBaseline='middle'; c.fillText('DHL',14,21); c.fillRect(80,13,60,4); c.fillRect(80,22,50,4); }), bandM=new THREE.MeshStandardMaterial({map:bandT,roughness:.6});
-  const numM={}, numMat=nr=>numM[nr]||(numM[nr]=new THREE.MeshStandardMaterial({roughness:.7,map:canvasTex(64,160,c=>{ c.fillStyle='#e9e8e3'; c.fillRect(0,0,64,160); c.fillStyle='#1d2023'; c.fillRect(20,8,24,24); c.fillStyle='#e9e8e3'; c.fillRect(25,13,14,9); c.fillStyle='#1d2023'; if(nr){ c.font='700 30px Arial'; c.textAlign='center'; c.fillText(nr,32,70); } })})); // Street View: klein zwart pictogram bovenaan, donker nummer op de witte zuil
-  const pijlM=new THREE.MeshStandardMaterial({roughness:.5,map:canvasTex(64,64,c=>{ c.fillStyle='#1d2023'; c.beginPath(); c.arc(32,32,30,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=6; c.beginPath(); c.moveTo(22,22); c.lineTo(42,42); c.moveTo(42,26); c.lineTo(42,42); c.lineTo(26,42); c.stroke(); })});
+  const numM={}, numMat=nr=>numM[nr]||(numM[nr]=new THREE.MeshStandardMaterial({roughness:.7,map:canvasTex(64,160,c=>{ c.fillStyle='#e9e8e3'; c.fillRect(0,0,64,160); c.fillStyle='#1d2023'; if(nr){ c.font='700 30px Arial'; c.textAlign='center'; c.fillText(nr,32,40); } })})); /* nummer bovenaan het witte paneel, onder de lampkast */ // Street View: klein zwart pictogram bovenaan, donker nummer op de witte zuil
+  const pijlM=new THREE.MeshStandardMaterial({roughness:.5,map:canvasTex(64,64,c=>{ c.fillStyle='#1d2023'; c.beginPath(); c.arc(32,32,30,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=6; c.beginPath(); c.moveTo(42,22); c.lineTo(22,42); c.moveTo(22,26); c.lineTo(22,42); c.lineTo(38,42); c.stroke(); })}); /* pijl naar linksonder (Jurre foto's 10 dec) */
+  const zuilB=new THREE.MeshStandardMaterial({color:0xbab8b2,roughness:.9}), lampM=new THREE.MeshStandardMaterial({color:0xfff6dc,emissive:0xfff1c8,emissiveIntensity:.6}),
+    txtM=new THREE.MeshStandardMaterial({roughness:.7,map:canvasTex(86,150,c=>{ c.fillStyle='#ecebe7'; c.fillRect(0,0,86,150); c.fillStyle='#1d2023'; c.font='700 10px Arial'; ['West','Main Entrance','Fritz Sonnenberg','Road'].forEach((t,k)=>c.fillText(t,6,104+k*11)); })}),
+    rolM=new THREE.MeshStandardMaterial({roughness:.5,metalness:.4,map:canvasTex(32,64,c=>{ c.fillStyle='#4a4e52'; c.fillRect(0,0,32,64); c.fillStyle='#34383b'; for(let y=0;y<64;y+=4) c.fillRect(0,y,32,1.5); })});
   const turnstile=(g,x,z,dr=1)=>{ vBox(g,x,0.5,z,0.26,1.0,0.95,rvs); vBox(g,x,1.03,z,0.3,0.06,1.0,dkM); // kast met deksel; drie armen (tripod), één steekt de baan in
     for(const k of [0,1,2]){ const a=vBox(g,x+dr*0.29,0.95-k*0.12,z,0.55,0.035,0.035,rvs); a.rotation.z=k?(k===1?0.9:-0.9)*dr:0; } };
   const palGate=(g,x0,x1,z,h=2.8)=>{ vPalisade(g,[[x0,z],[(x0+x1)/2,z],[x1,z]],h,'#a9adb0'); vBox(g,(x0+x1)/2,h,z,Math.abs(x1-x0),0.08,0.08,galv); }; // dubbele poort, dicht (Street View)
   const gateLine=(A,B,n,o)=>{ const dx=(B[0]-A[0])/(n-1), dz=(B[1]-A[1])/(n-1), sp=Math.hypot(dx,dz), ry=-Math.atan2(dz,dx), s=o.side||1, out=[];
     for(let i=0;i<n;i++){ const g=new THREE.Group(); g.position.set(A[0]+dx*i,0,A[1]+dz*i); g.rotation.y=ry; sc.add(g); out.push(g);
-      vBox(g,0,4,0,1.0,8,1.0,wit); // witte zuil, ca. 8 m (Street View Z03: ~4,5 × een persoon)
-      for(const sz of [1,-1]){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.8,2.0),numMat(o.nums?String(o.nums[i]).padStart(2,'0'):'')); pl.position.set(0,6.7,sz*0.505); if(sz<0) pl.rotation.y=Math.PI; g.add(pl); }
-      const ar=new THREE.Mesh(new THREE.CircleGeometry(0.28,20),pijlM); ar.position.set(0,2.6,0.51); g.add(ar);
+      vBox(g,0,2.05,0,0.95,4.1,0.95,zuilB); vBox(g,0,6.15,0,1.0,4.1,1.0,wit); /* zuil ca. 8,2 m (Jurre foto's 10 dec): onder ~4 m kaal grijs beton, boven witte panelen: tekstpaneel, nummer, lampkast */
+      for(const sz of [1,-1]){ const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.86,1.3),numMat(o.nums?String(o.nums[i]).padStart(2,'0'):'')); pl.position.set(0,6.6,sz*0.505); if(sz<0) pl.rotation.y=Math.PI; g.add(pl);
+        if(o.txt){ const tp=new THREE.Mesh(new THREE.PlaneGeometry(0.86,1.5),txtM); tp.position.set(0,4.95,sz*0.505); if(sz<0) tp.rotation.y=Math.PI; g.add(tp); }
+        vBox(g,0,7.66,sz*0.46,0.64,0.52,0.1,dkM); const lp=vBox(g,0,7.62,sz*0.5,0.4,0.28,0.06,lampM); lp.castShadow=false; } // lampkast bovenin met schijnwerper
+      const ar=new THREE.Mesh(new THREE.CircleGeometry(0.26,20),pijlM); ar.position.set(0,2.75,0.48); g.add(ar);
       if(i===n-1&&s>0||i===0&&s<0) continue;
       const bx=x=>s*x; // vanaf de zuil richting volgende (s=1) of vorige (s=-1) zuil
       if(o.booth){ // draaihekhuisje: twee zijwanden, dak met overstek, gele DHL-band, rolluik opgerold, 4 draaihekken; achterkant open naar de trap
-        for(const x of [0.65,4.25]) vBox(g,bx(x),1.7,-3.3,0.3,3.4,6,beton); vBox(g,bx(2.45),3.55,-3.4,5.2,0.3,6.8,beton); vBox(g,bx(2.45),3.1,-0.05,3.6,0.6,0.25,[beton,beton,beton,beton,bandM,beton]);
-        vBox(g,bx(2.45),2.6,-0.35,3.4,0.35,0.35,dkM); // opgerold rolluik
-        const d=vBox(g,bx(4.42),1.1,-1.6,0.05,2.1,1.0,oranje); d.castShadow=false; // oranje deur in de zijwand (Street View)
-        for(let k=0;k<4;k++) turnstile(g,bx(0.95+k*0.8),-3.3,s);
-        palGate(g,bx(4.4),bx(sp-0.5),-0.2); }
+        for(const x of [0.6,3.15]) vBox(g,bx(x),1.7,-3.3,0.3,3.4,6,beton); vBox(g,bx(1.9),3.5,-3.3,3.2,0.25,6.8,beton); vBox(g,bx(1.875),3.15,-0.12,2.25,0.45,0.24,beton); /* smal huisje net rechts van de zuil met dunne dakplaat (luchtfoto z20: plaat ca. 3 x 7 m achter elke zuil; Jurre foto 3) */
+        vBox(g,bx(1.875),1.3,-0.2,2.25,2.6,0.08,rolM); const sg=vBox(g,bx(1.875),2.78,-0.12,1.1,0.3,0.06,bandM); sg.castShadow=false; // dicht rolluik met klein geel DHL-bordje erboven (Jurre foto 1)
+        const d=vBox(g,bx(3.32),1.1,-1.6,0.05,2.1,1.0,oranje); d.castShadow=false; // oranje deur in de zijwand (Street View)
+        for(let k=0;k<2;k++) turnstile(g,bx(1.3+k*1.0),-3.3,s);
+        palGate(g,bx(3.35),bx(sp-0.5),-0.2,3.0); }
       else { // geen huisjes zichtbaar (North Gate): poort open langs de zuil, rij draaihekken 2,5 m achter de zuilen (donkere lijnen op de luchtfoto)
         const gw=sp-1.0, m=Math.floor((gw-0.4)/0.8); for(let k=0;k<m;k++) turnstile(g,bx(0.7+k*0.8),-2.6,s);
         vBox(g,bx(sp/2),1.1,-2.6+0.55,gw,0.05,0.05,galv); vBox(g,bx(sp/2),1.1,-2.6-0.55,gw,0.05,0.05,galv); } }
     if(o.ends) for(const [gi,P] of o.ends){ const p=out[gi].position; vPalisade(sc,[[p.x,p.z],P],2.8,'#a9adb0'); }
     return out; };
-  const main=gateLine([-67.9,182.7],[-22.7,248.7],11,{booth:true,side:1,nums:[1,2,3,4,5,6,7,8,9,10,11],ends:[[10,ST.grand.B[1]]]}); // Main Gate (Grand Stair), zuilen 01..11 (Street View Z03/Z04/Z06)
+  const main=gateLine([-67.9,182.7],[-22.7,248.7],11,{booth:true,side:1,txt:true,nums:[1,2,3,4,5,6,7,8,9,10,11],ends:[[10,ST.grand.B[1]]]});
+  { /* doorlopende gele DHL-band achter de zuilen over alle vakken 01-11 (Jurre foto 1, 10 dec); rust op de dakplaten, boven de poorten op een stijl */
+    const g=main[0], L=80.6, tx=bandT.clone(); tx.needsUpdate=true; tx.wrapS=THREE.RepeatWrapping; tx.repeat.set(L/4,1); const bm=new THREE.MeshStandardMaterial({map:tx,roughness:.6});
+    vBox(g,L/2-0.3,4.5,-0.75,L,0.65,0.14,[beton,beton,beton,beton,bm,beton]); for(let i=0;i<10;i++){ vBox(g,i*8+5.4,3.6,-0.75,0.1,1.2,0.1,galv); vBox(g,i*8+1.9,3.9,-0.75,0.1,0.6,0.1,galv); } /* band op ca. 4,2-4,8 m (foto 1) */ } // Main Gate (Grand Stair), zuilen 01..11 (Street View Z03/Z04/Z06)
   { /* voorbij zuil 11 (Street View Z06, 8 dec): betonnen pijler, een gegalvaniseerde poort en daarna een hoog scherm met klimplanten langs de lijn; lengte en hoogte van het scherm geschat */
     const A=[-67.9,182.7], d=[0.565,0.825], P=t=>[A[0]+d[0]*t,A[1]+d[1]*t], ry=-Math.atan2(d[1],d[0]), q=P(81.6); vBox(sc,q[0],1.6,q[1],0.9,3.2,1.2,beton,ry);
     const g=new THREE.Group(); g.position.set(...(p=>[p[0],0,p[1]])(P(80))); g.rotation.y=ry; sc.add(g); palGate(g,2.2,8.4,0,2.9);
@@ -5275,8 +5283,10 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
   // voorplein Main Gate (luchtfoto z20 + Street View Z06): klinkers (Street View Z06 8 dec: tussen zuilen en paaltjes overal lichte baksteen, geen donkere band), een grijze rijstrook (dienst-/nooddoorgang) op ca. 21 m voor de zuilen met een rij stalen paaltjes aan de poortkant
   { const A=[-67.9,182.7], d=[0.565,0.825], n=[-0.825,0.565], P=(t,o)=>[A[0]+d[0]*t+n[0]*o, A[1]+d[1]*t+n[1]*o], q=(t0,t1,o0,o1)=>[P(t0,o0),P(t1,o0),P(t1,o1),P(t0,o1)];
     const donker=new THREE.MeshStandardMaterial({color:0xbb8f7b,roughness:1,side:dbl}), strook=new THREE.MeshStandardMaterial({color:0x9a9893,roughness:1,side:dbl}), paalM=new THREE.MeshStandardMaterial({color:0x5c6166,metalness:.6,roughness:.4});
-    poly(q(-30,2,0,25),0.031,pave); poly(q(-12,95,4,16),0.036,donker); poly(q(-25,112,18,24),0.04,strook);
-    for(let t=-8;t<=94;t+=2.2){ const p=P(t,17.2); vBox(sc,p[0],0.45,p[1],0.16,0.9,0.16,paalM); } }
+    poly(q(-30,2,0,25),0.031,pave); poly(q(-12,95,9,17),0.036,donker); poly(q(-25,112,18,24),0.04,strook);
+    { const lb=new THREE.MeshStandardMaterial({color:0xc9bfb1,roughness:1,side:dbl}); for(let t=-5;t<=93;t+=8) poly(q(t-0.2,t+0.2,9,17),0.04,lb); } // lichte dwarsbanden in de donkere strook (luchtfoto z20)
+    { const bM=new THREE.MeshStandardMaterial({color:0xb2b5b6,metalness:.1,roughness:.55}), rM=new THREE.MeshStandardMaterial({color:0x3c4043,roughness:.6}), cG=new THREE.CylinderGeometry(0.1,0.1,1,10), rG=new THREE.CylinderGeometry(0.105,0.105,0.07,10), vG=new THREE.CylinderGeometry(0.17,0.17,0.03,10);
+      for(const o of [8.6,17.2]) for(let t=-8;t<=94;t+=2.2){ const p=P(t,o); for(const [gm,m,y] of [[cG,bM,0.5],[rG,rM,0.86],[vG,bM,0.015]]){ const ms=new THREE.Mesh(gm,m); ms.position.set(p[0],y,p[1]); ms.castShadow=gm===cG; sc.add(ms); } } } } // twee rijen grijze stalen paaltjes met donkere ring (luchtfoto z20: rijen op 8,6 en 17,2 m voor de zuilen; Jurre foto 3)
   // Fan Walk-plein ten westen van de Main Gate (Jurre 6 dec: 'loop alles na'; was gras in het model): gemeten op de luchtfoto z20, rechtgetrokken in het poortframe (t langs de zuilen, o naar buiten)
   // klinkers met dunne grijze lijnen om de 8,5 m (haaks op de poortlijn), twee donkerrode banden (o 43,6–52,4 en 78–86,4), lichtmasten op de bandhoeken, Norfolk-dennen, een tuinstrook met bomen langs de atletiekbaan en een bomenrij aan de oostkant
   { const A=[-67.9,182.7], d=[0.565,0.825], n=[-0.825,0.565], G=(t,o)=>[A[0]+d[0]*t+n[0]*o, A[1]+d[1]*t+n[1]*o], q=(t0,t1,o0,o1)=>[G(t0,o0),G(t1,o0),G(t1,o1),G(t0,o1)];
