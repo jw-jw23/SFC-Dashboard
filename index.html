@@ -1273,6 +1273,13 @@ body.mob .hbtn{width:36px}
 .mc-log{margin-top:10px;font-size:13px;color:#ffb4ab}
 .mc-std,.mc-go{display:block;width:100%;margin-top:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:10px;font-weight:700}
 .mc-std{background:var(--gold);color:var(--maroon-d);border-color:var(--gold)}
+.mc-head{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:inherit;padding:0;text-align:left;cursor:pointer;font:inherit}
+.mc-head .mlabel{margin:0;flex:none}.mc-sum{flex:1;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.mc-lo{color:#ffb4ab;font-weight:600}.mc-car{flex:none;font-size:14px;opacity:.8}
+.mc-tabs{display:flex;gap:4px;margin:12px 0 10px;background:rgba(255,255,255,.08);border-radius:10px;padding:3px}
+.mc-tabs button{flex:1;border:0;background:transparent;color:#fff;padding:7px 4px;border-radius:8px;font-weight:600;font-size:13px;opacity:.75;cursor:pointer}.mc-tabs button.on{background:var(--gold);color:var(--maroon-d);opacity:1}
+.mc-t{display:flex;gap:10px;align-items:baseline;padding:5px 4px;font-size:14px;border-radius:7px;flex-wrap:wrap}.mc-t span{flex:none;width:92px;font-variant-numeric:tabular-nums;opacity:.8}.mc-t b{font-weight:500;flex:1}.mc-t i{width:100%;padding-left:102px;font-size:12px;font-style:normal;opacity:.65}
+.mc-t.past{opacity:.4}.mc-t.next{background:rgba(232,190,90,.18)}.mc-t.next b{font-weight:700}
+.mc-l{display:flex;gap:8px;align-items:baseline;padding:5px 4px;font-size:13px}.mc-l span{flex:none;opacity:.8;font-variant-numeric:tabular-nums}.mc-l i{flex:none;font-style:normal;font-size:11px;padding:1px 6px;border-radius:5px;color:#fff}.mc-l b{font-weight:500}.mc-l.cl{opacity:.5}
 
 .opsbtn{position:relative;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
 .opsbtn.on{background:var(--gold);color:var(--maroon-d);border-color:var(--gold)}
@@ -3207,30 +3214,22 @@ $('#menuUser').onclick=userMenu;
 // Schrijven: admin en partner (zelfde regel als plannen). Kijkers: alleen lezen. Steward-link: niet zichtbaar.
 const LOG_CATS={incident:{l:'Incident',c:'#d32f2f'},medical:{l:'Medical',c:'#1e8a4c'},crowd:{l:'Crowd',c:'#cf9d42'},security:{l:'Security',c:'#6e0c2c'},fire:{l:'Fire / safety',c:'#e8600f'},police:{l:'Police / arrest',c:'#1f4e9c'},ejection:{l:'Ejection',c:'#7b3fa0'},lost:{l:'Lost / found',c:'#5b5f97'},weather:{l:'Weather',c:'#3d8bbd'},info:{l:'Info / message',c:'#5f5a57'}};
 const LOG_PRI={low:{l:'Low',c:'#9aa5ad'},med:{l:'Medium',c:'#f0a020'},high:{l:'High',c:'#e0362c'}};
-const CHK_GROUPS=[['prep','Before match day'],['pre','Match day, before gates open'],['live','During the match'],['post','After the match']];
-// Standaardlijst (Jurre 10 dec): bijgewerkt uit de Byers Safety & Security Plans (Rolls & Responsibilities, Security Information),
-// DC Emergency Procedures, Securemed Medical Plan, Health/City-goedkeuringen en de evenementen-checklist. Oude 24 teksten ongewijzigd (zodat 'Add new standard items' geen dubbelen maakt).
+// Jurre 10 dec (avond): korte voorbeeldlijst in twee groepen: voorbereiding (dagen ervoor) en wedstrijddag.
+// Oude groepen pre/live/post tellen als 'day' (chkG), zodat bestaande lijsten gewoon blijven werken.
+const CHK_GROUPS=[['prep','Preparation (days before)'],['day','Match day']];
+const chkG = g => (g==='pre'||g==='live'||g==='post'||g==='day') ? 'day' : 'prep';
+// Teksten gelijk aan de vorige standaardlijst, zodat '+ Add new standard items' bij bestaande lijsten niets dubbel toevoegt.
 const CHK_DEFAULT={
-  prep:['Security plan for this match final and shared','Risk assessment done (opponent, expected visitors, weather)','Risk score worked out: activity × audience × venue × other (1–8 low, 9–23 medium, 24+ high: VOC compulsory)',
-    'Approvals in the safety file: event permit, liquor licence, noise permit, venue (SASREA) certificates','Medical plan approved by Health (EMS Events Inspectorate)','Safety Officer appointment letter signed',
-    'Security name list (all PSIRA-registered) sent to events office, SAPS, Safety Officer and EO 1–2 days before','Neighbours / residents informed by letter',
-    'Briefing time and place set for all teams','Steward links made for this match','Police (SAPS), medics and fire service confirmed','Radio channels and call signs agreed','Safety file complete and on site, ready for inspection'],
-  pre:['Site walk with managers & supervisors','Briefing held (all teams)','Briefing covered venue rules, evacuation procedure and event info','Security sweep done, then hard lockdown (accreditation access only)',
-    'All posts staffed','All posts inspected 1 hour before gates open and reported to VOC / Safety Officer / EO','Radio check done on all channels',
-    'Emergency exits clear and unlocked','Escape routes, stairs, vomitories and tunnels free of obstacles','Emergency gates manned','Emergency vehicle access route kept clear',
-    'Fence around the venue and field of play checked and secure','Fire extinguishers and hose reels checked','First aid post and ambulance in place',
-    'Toilets open and working (lights, water), security posted','Loose objects that could be a hazard cleared','Seating checked, broken seats reported','Restricted areas cordoned off (cones / tape)',
-    'Vendors in place and accredited','Bar staff and bar security briefed on the liquor licence rules','CCTV and control room working','Search area and gates ready','Lost-child / meeting point set'],
-  live:['Gates and turnstiles monitored for queues','Supervisors give regular situation reports','Bars: max 2 beers per person, poured into cups (no cans or bottles leave the counter)','No alcohol sold to under-18s or drunk patrons',
-    'No alcohol taken onto the stands','Field perimeter watched (no field invasion)','Half-time check: toilets, kiosks, concourse','Waste picked up during the match','Bars closed at the agreed time','Exit gates opened before the final whistle'],
-  post:['Supporters leaving in the right direction','Players and officials safely off the field','Team buses left safely','Stadium checked and clear','Confiscated items handed to the club (not kept by staff)',
-    'Venue and surroundings cleaned, waste removed','De-briefing held','Evaluation noted: what went well, what can be better','Incidents in the log closed or handed over']
+  prep:['Security plan for this match final and shared','Approvals in the safety file: event permit, liquor licence, noise permit, venue (SASREA) certificates',
+    'Security name list (all PSIRA-registered) sent to events office, SAPS, Safety Officer and EO 1–2 days before','Police (SAPS), medics and fire service confirmed','Steward links made for this match'],
+  day:['Briefing held (all teams)','Security sweep done, then hard lockdown (accreditation access only)','All posts inspected 1 hour before gates open and reported to VOC / Safety Officer / EO',
+    'Emergency exits clear and unlocked','First aid post and ambulance in place','Exit gates opened before the final whistle','De-briefing held']
 };
 function chkMissing(list){ const have=new Set((list||[]).map(c=>String(c&&c.text||'').trim().toLowerCase())); const out=[];
   for(const [g] of CHK_GROUPS) for(const x of CHK_DEFAULT[g]) if(!have.has(x.toLowerCase())) out.push([g,x]); return out; }
 function chkAddStd(pl){ if(!Array.isArray(pl.check)) pl.check=[]; const miss=chkMissing(pl.check);
   // nieuwe punten op hun plek in de groep (na het laatste bestaande punt van die groep)
-  for(const [g,x] of miss){ const it={id:'c'+uid()+uid(), g, text:x, done:false}; let at=-1; pl.check.forEach((c,i)=>{ if(c&&c.g===g) at=i; }); if(at<0) pl.check.push(it); else pl.check.splice(at+1,0,it); }
+  for(const [g,x] of miss){ const it={id:'c'+uid()+uid(), g, text:x, done:false}; let at=-1; pl.check.forEach((c,i)=>{ if(c&&chkG(c.g)===g) at=i; }); if(at<0) pl.check.push(it); else pl.check.splice(at+1,0,it); }
   return miss.length; }
 let opsOpen=false, opsTab='log', opsFilter='all', opsSeen=null, opsDel=null, opsUpd=null;
 const opsWrite = ()=>{ try{ return Auth.canWrite('plan:'+currentKey()); }catch(e){ return false; } };
@@ -3289,9 +3288,10 @@ function opsRenderLog(){ const w=opsWrite(), isAdm=(()=>{ try{ return Auth.role(
 function opsRenderChk(){ const w=opsWrite(), C=opsChk(); const done=C.filter(c=>c.done).length;
   let h='';
   if(C.length){ h+=`<div class="ops-prog"><div style="width:${(done/C.length*100).toFixed(1)}%"></div></div><div class="ops-progt">${done} of ${C.length} done</div>`;
+    if(w) h+=`<button class="lnk ops-stdadd ${opsDel==='chkReset'?'sure':''}" id="opsStdReset" title="Keeps the ticks of items that stay">${opsDel==='chkReset'?'Click again: replace the whole list':'↺ Replace with the short standard list'}</button>`;
     const miss=w?chkMissing(C).length:0; if(miss) h+=`<button class="lnk ops-stdadd" id="opsStdAdd" title="Adds only the standard items this list does not have yet; your own items and ticks stay">+ Add ${miss} new standard item${miss===1?'':'s'}</button>`; }
   else h+=`<p class="ops-empty">${w?'No checklist for this match yet. Start with the standard list (you can change, add and remove items) or add your own items below.':'No checklist for this match yet.'}</p>${w?'<button class="btn pri" id="opsStd">Add standard checklist</button>':''}`;
-  for(const [g,gl] of CHK_GROUPS){ const items=C.filter(c=>(CHK_GROUPS.some(x=>x[0]===c.g)?c.g:'prep')===g);
+  for(const [g,gl] of CHK_GROUPS){ const items=C.filter(c=>chkG(c.g)===g);
     if(!items.length && !w) continue; const gd=items.filter(c=>c.done).length;
     h+=`<div class="ops-g"><div class="ops-gh">${esc(gl)}<span>${items.length?gd+'/'+items.length:''}</span></div>`;
     for(const c of items) h+=`<label class="ops-c ${c.done?'dn':''}" data-id="${esc(c.id)}"><input type="checkbox" ${c.done?'checked':''} ${w?'':'disabled'}><span class="t">${esc(c.text)}${c.done&&(c.by||c.at)?`<small>✓ ${c.at?esc(opsD(c.at)+' '+opsT(c.at)):''}${c.by?' · '+esc(c.by):''}</small>`:''}</span>${w?`<button class="ops-cx ${opsDel===c.id?'sure':''}" title="Remove">${opsDel===c.id?'Remove?':'✕'}</button>`:''}</label>`;
@@ -3321,6 +3321,10 @@ function opsBind(){ const body=$('#opsBody');
     else if(t.matches('.ops-uin')){ ev.preventDefault(); const b=t.parentElement.querySelector('.ops-usave'); b && b.click(); } });
   body.addEventListener('click',ev=>{ const t=ev.target; const w=opsWrite();
     if(t.id==='opsCsvBtn'){ opsCsv(); return; }
+    if(t.id==='opsStdReset' && w){ if(opsDel!=='chkReset'){ opsDel='chkReset'; opsRender(); return; } opsDel=null;
+      const old=new Map((state.check||[]).map(c=>[String(c.text||'').trim().toLowerCase(),c])); state.check=[];
+      for(const [g] of CHK_GROUPS) for(const x of CHK_DEFAULT[g]){ const o=old.get(x.toLowerCase()); state.check.push(o?{...o,g}:{id:'c'+uid()+uid(), g, text:x, done:false}); }
+      save(); opsRender(); toast('Checklist replaced with the standard list'); return; }
     if((t.id==='opsStd'||t.id==='opsStdAdd') && w){ const n=chkAddStd(state); save(); opsRender(); if(t.id==='opsStdAdd') toast(n+' standard item'+(n===1?'':'s')+' added'); return; }
     if(t.classList.contains('ops-cx') && w){ ev.preventDefault(); const id=t.closest('.ops-c').dataset.id; if(opsDel!==id){ opsDel=id; opsRender(); return; } state.check=opsChk().filter(c=>c.id!==id); opsDel=null; save(); opsRender(); return; }
     const card=t.closest('.ops-e'); if(!card||!w) return; const e=opsLog().find(x=>x.id===card.dataset.id); if(!e) return;
@@ -3335,27 +3339,49 @@ function opsBind(){ const body=$('#opsBody');
 }
 /* checklist van de eerstvolgende thuiswedstrijd op het startscherm (Jurre 9 dec) */
 let menuChkAll=false;
+// Startscherm-kaart (Jurre 10 dec): standaard ingeklapt; open = wisselen tussen Checklist, Timeline en Live log.
+let menuOpsOpen=false, menuOpsTab='chk';
 function menuChk(nh){ const el=$('#menuChk'); if(!el) return; let r=null; try{ r=Auth.role(); }catch(e){}
   if(!nh || !r || r==='steward'){ el.style.display='none'; return; }
   const key=planKey(nh), p=db.plans[key], C=(p&&Array.isArray(p.check)?p.check:[]).filter(c=>c&&c.id), w=Auth.canWrite('plan:'+key);
-  const done=C.filter(c=>c.done).length, open=C.filter(c=>!c.done), lOpen=(p&&Array.isArray(p.log)?p.log:[]).filter(e=>e&&e.id&&e.st!=='closed').length;
+  const L=(p&&Array.isArray(p.log)?p.log:[]).filter(e=>e&&e.id), lOpen=L.filter(e=>e.st!=='closed').length;
+  const done=C.filter(c=>c.done).length, open=C.filter(c=>!c.done).sort((a,b)=>(chkG(a.g)==='prep'?0:1)-(chkG(b.g)==='prep'?0:1));
   const gl=g=>(CHK_GROUPS.find(x=>x[0]===g)||CHK_GROUPS[0])[1];
-  let h=`<div class="mlabel">Match checklist <span>${C.length?done+' / '+C.length+' done':''}</span></div>`;
-  if(!C.length) h+=`<p class="mc-empty">No checklist for ${esc(nh.opp)} yet.</p>${w?'<button class="mc-std" id="mcStd">Add standard checklist</button>':''}`;
-  else { h+=`<div class="mc-prog"><div style="width:${(done/C.length*100).toFixed(1)}%"></div></div>`;
-    if(!open.length) h+=`<p class="mc-empty">✓ Everything on the list is done.</p>`;
-    const show=menuChkAll?open:open.slice(0,8); let lastG='';
-    for(const c of show){ const g=CHK_GROUPS.some(x=>x[0]===c.g)?c.g:'prep'; if(g!==lastG){ h+=`<div class="mc-g">${esc(gl(g))}</div>`; lastG=g; }
-      h+=`<label class="mc-i" data-id="${esc(c.id)}"><input type="checkbox" ${w?'':'disabled'}><span>${esc(c.text)}</span></label>`; }
-    if(open.length>8) h+=`<button class="mc-more" id="mcMore">${menuChkAll?'Show less':'+ '+(open.length-8)+' more open'}</button>`; }
-  if(lOpen) h+=`<div class="mc-log">📋 ${lOpen} open log entr${lOpen===1?'y':'ies'}</div>`;
-  h+=`<button class="mc-go" id="mcGo">Open full checklist &amp; log →</button>`;
+  const T=tlSorted(tlRows(p,nh)), n=tlToday(p,nh), nx=n!=null?T.find(x=>x.a.t!=null&&x.a.t>=n):null;
+  const sum=[C.length?`✓ ${done}/${C.length}`:'', nx?`⏱ ${esc(nx.r.label)} ${hm(nx.a.t)}`:'', lOpen?`<b class="mc-lo">📋 ${lOpen} open</b>`:''].filter(Boolean).join(' · ');
+  let h=`<button class="mc-head" id="mcHead" aria-expanded="${menuOpsOpen}"><span class="mlabel">Checklist · Timeline · Log</span><span class="mc-sum">${sum}</span><span class="mc-car">${menuOpsOpen?'▴':'▾'}</span></button>`;
+  if(menuOpsOpen){
+    h+=`<div class="mc-tabs">${[['chk','Checklist'],['tl','Timeline'],['log','Live log']].map(([k,l])=>`<button data-t="${k}" class="${menuOpsTab===k?'on':''}">${l}</button>`).join('')}</div>`;
+    if(menuOpsTab==='chk'){
+      if(!C.length) h+=`<p class="mc-empty">No checklist for ${esc(nh.opp)} yet.</p>${w?'<button class="mc-std" id="mcStd">Add standard checklist</button>':''}`;
+      else { h+=`<div class="mc-prog"><div style="width:${(done/C.length*100).toFixed(1)}%"></div></div>`;
+        if(!open.length) h+=`<p class="mc-empty">✓ Everything on the list is done.</p>`;
+        const show=menuChkAll?open:open.slice(0,8); let lastG='';
+        for(const c of show){ const g=chkG(c.g); if(g!==lastG){ h+=`<div class="mc-g">${esc(gl(g))}</div>`; lastG=g; }
+          h+=`<label class="mc-i" data-id="${esc(c.id)}"><input type="checkbox" ${w?'':'disabled'}><span>${esc(c.text)}</span></label>`; }
+        if(open.length>8) h+=`<button class="mc-more" id="mcMore">${menuChkAll?'Show less':'+ '+(open.length-8)+' more open'}</button>`; }
+    } else if(menuOpsTab==='tl'){
+      if(!T.length) h+=`<p class="mc-empty">No timeline for ${esc(nh.opp)} yet.</p>${w?'<button class="mc-std" id="mcTlStd">Add standard timeline</button>':''}`;
+      else for(const x of T){ const has=x.a.t!=null, past=n!=null&&has&&(x.b.t!=null?x.b.t:x.a.t)<n;
+        const tm=has?hm(x.a.t)+(x.b.t!=null?'–'+hm(x.b.t):''):(x.a.tbc?'TBC':'');
+        h+=`<div class="mc-t ${past?'past':''} ${nx&&x.r.id===nx.r.id?'next':''}"><span>${esc(tm)}</span><b>${esc(x.r.label)}</b>${x.r.note&&!has?`<i>${esc(x.r.note)}</i>`:''}</div>`; }
+    } else {
+      if(!L.length) h+=`<p class="mc-empty">Nothing in the log yet.</p>`;
+      else { const S=L.slice().sort((a,b)=>String(b.t).localeCompare(String(a.t))).slice(0,6);
+        for(const e of S){ const Cc=LOG_CATS[e.cat]||LOG_CATS.info; h+=`<div class="mc-l ${e.st==='closed'?'cl':''}"><span>${esc(opsT(e.t))}</span><i style="background:${Cc.c}">${esc(Cc.l)}</i><b>${esc(String(e.text||'').slice(0,90))}</b></div>`; }
+        if(L.length>6) h+=`<p class="mc-empty">+ ${L.length-6} older entries</p>`; }
+    }
+    h+=`<button class="mc-go" id="mcGo">Open full ${menuOpsTab==='chk'?'checklist':menuOpsTab==='tl'?'timeline':'log'} →</button>`;
+  }
   el.innerHTML=h; el.style.display='';
+  $('#mcHead').onclick=()=>{ menuOpsOpen=!menuOpsOpen; menuChk(nh); };
+  el.querySelectorAll('.mc-tabs button').forEach(b=>b.onclick=()=>{ menuOpsTab=b.dataset.t; menuChk(nh); });
   el.querySelectorAll('.mc-i input').forEach(cb=>cb.onchange=()=>{ if(!Auth.canWrite('plan:'+key)) return; const pl=getPlan(key); const c=(pl.check||[]).find(x=>x.id===cb.closest('.mc-i').dataset.id); if(!c) return;
     c.done=cb.checked; if(c.done){ c.by=opsWho(); c.at=new Date().toISOString(); } save(); const row=cb.closest('.mc-i'); row.classList.add('dn'); setTimeout(()=>menuChk(nh),450); });
   const st=$('#mcStd'); if(st) st.onclick=()=>{ const pl=getPlan(key); if(!Array.isArray(pl.check)) pl.check=[]; chkAddStd(pl); save(); menuChk(nh); };
+  const ts=$('#mcTlStd'); if(ts) ts.onclick=()=>{ const pl=getPlan(key); pl.sched=tlStdRows(venueOf(nh).id); save(); menuChk(nh); };
   const mo=$('#mcMore'); if(mo) mo.onclick=()=>{ menuChkAll=!menuChkAll; menuChk(nh); };
-  $('#mcGo').onclick=()=>{ openPlan(nh.id); opsTab='chk'; if(!opsOpen) opsToggle(); else opsRender(); };
+  const go=$('#mcGo'); if(go) go.onclick=()=>{ openPlan(nh.id); opsTab=menuOpsTab; if(!opsOpen) opsToggle(); else opsRender(); };
 }
 /* ============ TIJDSCHEMA per wedstrijd (Jurre 9 dec, voorbeeld Byers 'Security Information') ============ */
 // plan.sched=[{id,label,from,to,note}]; from/to: 'KO-2:00' (meeschuivend met de aftrap), '17:30' (vast), 'TBC' of leeg (alleen tekst)
