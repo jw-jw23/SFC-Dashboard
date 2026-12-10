@@ -5690,8 +5690,10 @@ function buildDHL(group){
     ft.repeat.set(60,1/13); const fm=new THREE.MeshStandardMaterial({map:ft,roughness:.45,metalness:.1,emissive:0x4a4c4e,side:dbl});
     for(let k=0;k<13;k++){ const f0=k/13, f1=(k+1)/13; const m=seRing(group,t=>FP(t,f0,0.5),t=>FY(t,f0)-0.15,t=>FP(t,f1),t=>FY(t,f1),fm,256,false); m.geometry.attributes.uv.array.forEach((v,i,a)=>{ if(i%2) a[i]=k+v; }); } }
   { /* binnenkant van de gevel: van binnen donker met witte stijlen (foto's: achter de bovenste rij zie je een donkere ruimte met kolommen) */
-    const it=canvasTex(64,128,g=>{ const gr=g.createLinearGradient(0,0,0,128); gr.addColorStop(0,'#c4d6e4'); gr.addColorStop(1,'#e6edf2'); g.fillStyle=gr; g.fillRect(0,0,64,128); g.fillStyle='rgba(70,80,90,.55)'; for(let y=4;y<128;y+=10) g.fillRect(0,y,64,1.5); g.fillStyle='#5a6168'; g.fillRect(0,0,5,128); }); it.wrapS=THREE.RepeatWrapping; it.repeat.set(160,1); /* van binnen: doorkijkgevel, je ziet de lucht door horizontale lamellen tussen donkere stijlen (foto's Jurre 8 dec, Commons Unsplash) */
-    for(let k=0;k<6;k++){ const f0=k/6, f1=(k+1)/6; seRing(group,t=>FP(t,f0,-0.6),t=>FY(t,f0),t=>FP(t,f1,-0.6),t=>Math.min(FY(t,f1),HR(t)-0.3),new THREE.MeshStandardMaterial({map:it,roughness:.9,emissive:0xffffff,emissiveMap:it,emissiveIntensity:.85,side:dbl}),256,false); } }
+    const it=canvasTex(256,512,g=>{ const gr=g.createLinearGradient(0,0,0,512); gr.addColorStop(0,'#9fc0dc'); gr.addColorStop(1,'#dfe9f0'); g.fillStyle=gr; g.fillRect(0,0,256,512); g.fillStyle='rgba(70,80,90,.35)'; for(let y=6;y<512;y+=22) g.fillRect(0,y,256,2);
+      g.strokeStyle='#4f565d'; g.lineWidth=7; g.beginPath(); g.moveTo(0,512); g.lineTo(128,0); g.lineTo(256,512); g.stroke(); g.lineWidth=4; g.beginPath(); g.moveTo(0,300); g.lineTo(256,300); g.stroke(); g.fillStyle='#3f454b'; g.fillRect(0,0,9,512); g.fillRect(124,0,8,512); }); /* 10 dec: van binnen zie je door de gevel de lucht met het stalen vakwerk: stijlen met grote schoren (Commons Unsplash-foto oostzijde) */
+    it.wrapS=THREE.RepeatWrapping; it.repeat.set(80,1/6); /* van binnen: doorkijkgevel, je ziet de lucht door horizontale lamellen tussen donkere stijlen (foto's Jurre 8 dec, Commons Unsplash) */
+    for(let k=0;k<6;k++){ const f0=k/6, f1=(k+1)/6, tk=it.clone(); tk.offset.y=k/6; tk.needsUpdate=true; seRing(group,t=>FP(t,f0,-0.6),t=>FY(t,f0),t=>FP(t,f1,-0.6),t=>Math.min(FY(t,f1),HR(t)-0.3),new THREE.MeshStandardMaterial({map:tk,roughness:.9,emissive:0xffffff,emissiveMap:tk,emissiveIntensity:.8,side:dbl}),256,false); } }
   // blokbordjes: geel DHL-bord met bloknummer en een streep in de kleur van het vak op de stadionkaart (blauw W, groen N, rood O, geel Z)
   { const Z={B:'#3f7fc0',G:'#3f9a4a',R:'#a8262b',Y:'#f2c21c'}, items=[], ang=p=>Math.atan2(p[1],p[0]);
     const LOW=DHL_BLK.low.map(p=>ang(BM(...p)));
@@ -6220,7 +6222,7 @@ function init(el){
   renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.shadowMap.enabled=true; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
   el.appendChild(renderer.domElement);
-  scene=new THREE.Scene(); scene.background=new THREE.Color(0xcfe0ee); scene.fog=new THREE.Fog(0xcfe0ee,350,900);
+  scene=new THREE.Scene(); scene.background=(()=>{ const c=document.createElement('canvas'); c.width=2; c.height=256; const g=c.getContext('2d'), gr=g.createLinearGradient(0,0,0,256); gr.addColorStop(0,'#5d93c9'); gr.addColorStop(.55,'#a9c8e2'); gr.addColorStop(1,'#d6e4ee'); g.fillStyle=gr; g.fillRect(0,0,2,256); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; })(); /* 10 dec: blauwe lucht met verloop i.p.v. vlak grijsblauw (foto's) */ scene.fog=new THREE.Fog(0xcfe0ee,350,900);
   camera=new THREE.PerspectiveCamera(55,1,0.12,2500);
   scene.add(new THREE.HemisphereLight(0xffffff,0x8a8370,0.9));
   const sun=new THREE.DirectionalLight(0xfff4e0,1.6); sun.position.set(-120,180,90); sun.castShadow=true;
