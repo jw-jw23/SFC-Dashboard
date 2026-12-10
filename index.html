@@ -1268,7 +1268,7 @@ body.mob .hbtn{width:36px}
 .mc-g{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-l);opacity:.8;margin:10px 0 3px}
 .mc-i{display:flex;gap:9px;align-items:flex-start;padding:6px 4px;font-size:14px;line-height:1.35;border-radius:7px;cursor:pointer;transition:opacity .3s}
 .mc-i:hover{background:rgba(255,255,255,.06)}.mc-i input{width:17px;height:17px;margin-top:1px;flex:none;accent-color:#4cc27f}
-.mc-i.dn{opacity:.35;text-decoration:line-through}
+.mc-i.dn{opacity:.5}.mc-i.dn span{text-decoration:line-through}
 .mc-more{border:0;background:transparent;color:var(--gold-l);font-weight:600;padding:4px;font-size:13px}
 .mc-log{margin-top:10px;font-size:13px;color:#ffb4ab}
 .mc-std,.mc-go{display:block;width:100%;margin-top:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:10px;font-weight:700}
@@ -3340,7 +3340,9 @@ function menuChk(nh){ const el=$('#menuChk'); if(!el) return; let r=null; try{ r
   if(!nh || !r || r==='steward'){ el.style.display='none'; return; }
   const key=planKey(nh), p=db.plans[key], C=(p&&Array.isArray(p.check)?p.check:[]).filter(c=>c&&c.id), w=Auth.canWrite('plan:'+key);
   const L=(p&&Array.isArray(p.log)?p.log:[]).filter(e=>e&&e.id), lOpen=L.filter(e=>e.st!=='closed').length;
-  const done=C.filter(c=>c.done).length, open=C.filter(c=>!c.done).sort((a,b)=>(chkG(a.g)==='prep'?0:1)-(chkG(b.g)==='prep'?0:1));
+  const done=C.filter(c=>c.done).length, open=C.filter(c=>!c.done);
+  // Jurre 10 dec: afgevinkt blijft staan (doorgestreept), onderaan zijn eigen groep
+  const ordered=C.map((c,i)=>({c,i})).sort((a,b)=>((chkG(a.c.g)==='prep'?0:2)+(a.c.done?1:0))-((chkG(b.c.g)==='prep'?0:2)+(b.c.done?1:0)) || a.i-b.i).map(x=>x.c);
   const gl=g=>(CHK_GROUPS.find(x=>x[0]===g)||CHK_GROUPS[0])[1];
   const T=tlSorted(tlRows(p,nh)), n=tlToday(p,nh), nx=n!=null?T.find(x=>x.a.t!=null&&x.a.t>=n):null;
   const sum=[C.length?`✓ ${done}/${C.length}`:'', nx?`⏱ ${esc(nx.r.label)} ${hm(nx.a.t)}`:'', lOpen?`<b class="mc-lo">📋 ${lOpen} open</b>`:''].filter(Boolean).join(' · ');
@@ -3351,10 +3353,10 @@ function menuChk(nh){ const el=$('#menuChk'); if(!el) return; let r=null; try{ r
       if(!C.length) h+=`<p class="mc-empty">No checklist for ${esc(nh.opp)} yet.</p>${w?'<button class="mc-std" id="mcStd">Add standard checklist</button>':''}`;
       else { h+=`<div class="mc-prog"><div style="width:${(done/C.length*100).toFixed(1)}%"></div></div>`;
         if(!open.length) h+=`<p class="mc-empty">✓ Everything on the list is done.</p>`;
-        const show=menuChkAll?open:open.slice(0,8); let lastG='';
+        const MAX=14, show=menuChkAll?ordered:ordered.slice(0,MAX); let lastG='';
         for(const c of show){ const g=chkG(c.g); if(g!==lastG){ h+=`<div class="mc-g">${esc(gl(g))}</div>`; lastG=g; }
-          h+=`<label class="mc-i" data-id="${esc(c.id)}"><input type="checkbox" ${w?'':'disabled'}><span>${esc(c.text)}</span></label>`; }
-        if(open.length>8) h+=`<button class="mc-more" id="mcMore">${menuChkAll?'Show less':'+ '+(open.length-8)+' more open'}</button>`; }
+          h+=`<label class="mc-i ${c.done?'dn':''}" data-id="${esc(c.id)}"><input type="checkbox" ${c.done?'checked':''} ${w?'':'disabled'}><span>${esc(c.text)}</span></label>`; }
+        if(ordered.length>MAX) h+=`<button class="mc-more" id="mcMore">${menuChkAll?'Show less':'+ '+(ordered.length-MAX)+' more'}</button>`; }
     } else if(menuOpsTab==='tl'){
       if(!T.length) h+=`<p class="mc-empty">No timeline for ${esc(nh.opp)} yet.</p>${w?'<button class="mc-std" id="mcTlStd">Add standard timeline</button>':''}`;
       else for(const x of T){ const has=x.a.t!=null, past=n!=null&&has&&(x.b.t!=null?x.b.t:x.a.t)<n;
@@ -3372,7 +3374,7 @@ function menuChk(nh){ const el=$('#menuChk'); if(!el) return; let r=null; try{ r
   $('#mcHead').onclick=()=>{ menuOpsOpen=!menuOpsOpen; menuChk(nh); };
   el.querySelectorAll('.mc-tabs button').forEach(b=>b.onclick=()=>{ menuOpsTab=b.dataset.t; menuChk(nh); });
   el.querySelectorAll('.mc-i input').forEach(cb=>cb.onchange=()=>{ if(!Auth.canWrite('plan:'+key)) return; const pl=getPlan(key); const c=(pl.check||[]).find(x=>x.id===cb.closest('.mc-i').dataset.id); if(!c) return;
-    c.done=cb.checked; if(c.done){ c.by=opsWho(); c.at=new Date().toISOString(); } save(); const row=cb.closest('.mc-i'); row.classList.add('dn'); setTimeout(()=>menuChk(nh),450); });
+    c.done=cb.checked; if(c.done){ c.by=opsWho(); c.at=new Date().toISOString(); } else { delete c.by; delete c.at; } save(); const row=cb.closest('.mc-i'); row.classList.toggle('dn',c.done); setTimeout(()=>menuChk(nh),450); });
   const st=$('#mcStd'); if(st) st.onclick=()=>{ const pl=getPlan(key); if(!Array.isArray(pl.check)) pl.check=[]; chkAddStd(pl); save(); menuChk(nh); };
   const ts=$('#mcTlStd'); if(ts) ts.onclick=()=>{ const pl=getPlan(key); pl.sched=tlStdRows(venueOf(nh).id); save(); menuChk(nh); };
   const mo=$('#mcMore'); if(mo) mo.onclick=()=>{ menuChkAll=!menuChkAll; menuChk(nh); };
