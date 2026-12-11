@@ -5409,29 +5409,33 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
   { /* opnieuw opgebouwd 11 dec 2026 (Jurre: 'maak deze parkeerplaats beter', 'niet luchtfoto maar namaken'): gemeten op Google-satelliet z20 (actueel; Esri toont nog de oude tent/houtopslag), rechtgetrokken in frame E(t,o): oorsprong (150,40), t langs de rijen, o naar het zuidoosten.
        lichte betonklinkers; 5 blokken met twee rijen vakken (donkerrode klinkers, oranje voegbanden, plantstroken met boompjes om de twee vakken) en een ovale haag aan één kop; één rij vakken langs het zuidelijke en het zuidwestelijke klinkerpad. Leeg op de luchtfoto, op een witte bestelwagen met aanhanger na (momentopname) */
     const d=[0.821,-0.571], nn=[0.571,0.821], E=(t,o)=>[150+d[0]*t+nn[0]*o, 40+d[1]*t+nn[1]*o], RY=Math.asin(0.571);
-    const plM=new THREE.MeshStandardMaterial({color:0xcfc8b6,roughness:1,side:dbl}), brickO=new THREE.MeshStandardMaterial({color:0xb5674e,roughness:1,side:dbl}), kerbM=new THREE.MeshStandardMaterial({color:0xc0835f,roughness:.95}), heg=new THREE.MeshStandardMaterial({color:0x3f5f2e,roughness:1}), grond=new THREE.MeshStandardMaterial({color:0x5b4a3a,roughness:1});
+    const plT=canvasTex(256,256,c=>{ c.fillStyle='#d3ccba'; c.fillRect(0,0,256,256); let sd=3; const r=()=>(sd=(sd*16807)%2147483647)/2147483647; for(let i=0;i<900;i++){ c.fillStyle='rgba('+(r()<.5?'0,0,0':'255,255,255')+','+(0.03+r()*0.04)+')'; c.fillRect(r()*256,r()*256,2+r()*6,2+r()*6); } c.fillStyle='rgba(0,0,0,.07)'; for(let k=0;k<256;k+=32){ c.fillRect(k,0,1,256); c.fillRect(0,k,256,1); } }); plT.wrapS=plT.wrapT=THREE.RepeatWrapping; plT.repeat.set(0.25,0.25); /* lichte betonklinkers, voegen om de 0,5 m */
+    const plM=new THREE.MeshStandardMaterial({map:plT,roughness:1,side:dbl}), brickO=new THREE.MeshStandardMaterial({color:0xb5674e,roughness:1,side:dbl}), kerbM=new THREE.MeshStandardMaterial({color:0xc0835f,roughness:.95}), heg=new THREE.MeshStandardMaterial({color:0x3f5f2e,roughness:1}), grond=new THREE.MeshStandardMaterial({color:0x5b4a3a,roughness:1});
     for(let t=-16;t<63;t+=8) for(let o=-14;o<71;o+=8){ const c=clipPoly(EPARK,[E(t,o),E(t+8,o),E(t+8,o+8),E(t,o+8)]); if(c.length>2) poly(c,0.04,plM); } /* in tegels van 8 m: één grote driehoek gaf dieptefouten (vakken verdwenen op afstand) */
-    poly([E(-15.6,5),E(-13,5),E(-13,70),E(-15.6,70)],0.045,brickO); poly([E(-13,65),E(45,65),E(45,70),E(-13,70)],0.045,brickO); poly([E(25,-5),E(40,-5),E(40,2.5),E(25,2.5)],0.045,brickO); // klinkerpaden ZW en Z, klinkervlak bij de noordingang
-    const TR=[];
-    const blok=(t0,t1,o0,o1,ax,dbl2)=>{ const L=t1-t0, W=o1-o0, S=20, A=ax==='t'?L:W, B=ax==='t'?W:L, P=0.8, bay=2.4, per=P+2*bay, n=Math.floor((A-P)/per), a0=(A-(n*per+P))/2, pl=[];
+    poly([E(-15.6,5),E(-12.8,5),E(-12.8,70),E(-15.6,70)],0.045,brickO); poly([E(-12.8,66.8),E(45,66.8),E(45,70),E(-12.8,70)],0.045,brickO); poly([E(25,-5),E(40,-5),E(40,2.5),E(25,2.5)],0.045,brickO); // klinkerpaden ZW en Z, klinkervlak bij de noordingang
+    const TR=[], shrub=new THREE.MeshStandardMaterial({color:0x56743c,roughness:1}), hegM=new THREE.MeshStandardMaterial({color:0x2f4a24,roughness:1});
+    const blok=(t0,t1,o0,o1,ax,dbl2,treeAll)=>{ const L=t1-t0, W=o1-o0, S=20, A=ax==='t'?L:W, B=ax==='t'?W:L, P=0.8, bay=2.5, per=P+2*bay, n=Math.floor((A-P)/per), a0=(A-(n*per+P))/2, pl=[];
       for(let k=0;k<=n;k++) pl.push(a0+k*per);
+      const halves=dbl2?[[0.45,B/2-0.18],[B/2+0.18,B-0.45]]:[[0.45,B-0.45]];
       const tx=canvasTex(Math.round(L*S),Math.round(W*S),c=>{ const R=(a,b,wa,wb,col)=>{ c.fillStyle=col; if(ax==='t') c.fillRect(a*S,b*S,wa*S,wb*S); else c.fillRect(b*S,a*S,wb*S,wa*S); };
-        R(0,0,A,B,'#b8704f'); const halves=dbl2?[[0.3,B/2-0.15],[B/2+0.15,B-0.3]]:[[0.3,B-0.3]];
-        for(const [b0,b1] of halves){ for(let k=0;k<n;k++) for(const j of [0,1]){ const a=pl[k]+P+j*bay; R(a+0.08,b0,bay-0.16,b1-b0,'#7b4c3e'); }
-          for(const a of pl) R(a+0.05,b0+0.5,P-0.1,b1-b0-1.0,'#4c6a35'); } });
+        R(0,0,A,B,'#bd7656');
+        for(const [b0,b1] of halves){ for(let k=0;k<n;k++) for(const j of [0,1]){ const a=pl[k]+P+j*bay; R(a+0.18,b0,bay-0.36,b1-b0,'#80594f'); for(let q=b0+0.25;q<b1;q+=0.5) R(a+0.18,q,bay-0.36,0.03,'rgba(0,0,0,.08)'); }
+          for(const a of pl){ R(a,b0+0.35,P,b1-b0-0.7,'#d6d1c6'); R(a+0.12,b0+0.47,P-0.24,b1-b0-0.94,'#4f6b37'); } } }); /* vakken donker paarsrood met oranje klinkerranden, plantstroken met lichte betonrand (Google z20) */
       const c=E((t0+t1)/2,(o0+o1)/2), top=new THREE.MeshStandardMaterial({map:tx,roughness:1}); vBox(sc,c[0],0.09,c[1],L,0.14,W,[kerbM,kerbM,top,kerbM,kerbM,kerbM],RY);
-      const halves=dbl2?[[o0,(o0+o1)/2,0],[(o0+o1)/2,o1,1]]:[[o0,o1,0]];
-      pl.forEach((a,k)=>{ const at=(ax==='t'?t0:o0)+a+P/2; if(ax==='t'){ for(const [h0,h1,hk] of halves) if((k+hk)%2===0) TR.push(E(at,hk?h1-1.0:h0+1.0)); } else TR.push(E(t0+1.0,at)); }); };
-    const ovaal=(tc,oc,ra,rb)=>{ const c=E(tc,oc), g=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.16,28),kerbM); g.scale.set(ra,1,rb); g.position.set(c[0],0.08,c[1]); g.rotation.y=RY; g.receiveShadow=true; sc.add(g);
-      const gt=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.04,28),grond); gt.scale.set(ra-0.3,1,rb-0.3); gt.position.set(c[0],0.18,c[1]); gt.rotation.y=RY; sc.add(gt);
-      for(const f of [-0.5,0,0.5]){ const q=E(tc,oc+f*rb*1.1), b=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),heg); b.scale.set(ra*0.75,0.75,rb*0.42); b.position.set(q[0],0.55,q[1]); b.rotation.y=RY; b.castShadow=b.receiveShadow=true; sc.add(b); } }; // ovale haag aan de kop van een blok (donkergroen op de luchtfoto)
+      for(const [b0,b1] of halves) for(const a of pl){ const aa=(ax==='t'?t0:o0)+a+P/2, bb=(ax==='t'?o0:t0)+(b0+b1)/2, len=b1-b0-1.0, q=ax==='t'?E(aa,bb):E(bb,aa); vBox(sc,q[0],0.38,q[1],ax==='t'?0.5:len,0.45,ax==='t'?len:0.5,shrub,RY); } // lage heesters in de plantstroken
+      const hv=dbl2?[[o0,0],[o1,1]]:[[o0,0]];
+      pl.forEach((a,k)=>{ const at=(ax==='t'?t0:o0)+a+P/2; if(ax==='t'){ for(const [e,hk] of hv) if(treeAll||(k+hk)%2===0) TR.push(E(at,hk?e-0.5:e+0.5)); } else if(k%2===0) TR.push(E(t1-0.5,at)); }); }; // boompjes aan de rand van de plantstroken (luchtfoto: aan de rijpaden)
+    const ovaal=(tc,oc,ra,rb)=>{ const c=E(tc,oc), b=new THREE.Mesh(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2),hegM); b.scale.set(ra,1.3,rb); b.position.set(c[0],0.05,c[1]); b.rotation.y=RY; b.castShadow=b.receiveShadow=true; sc.add(b); }; // ovaal bed vol dichte donkergroene haag (luchtfoto)
+    const haag=(t0,t1,o0,o1,h)=>{ const c=E((t0+t1)/2,(o0+o1)/2); vBox(sc,c[0],h/2,c[1],t1-t0,h,o1-o0,hegM,RY); };
     blok(28,57,10,19.5,'t',true); ovaal(25.6,14.75,2.4,4.6);
     blok(40,59.5,27,36.5,'t',true); ovaal(37.9,31.75,2.0,4.6);
-    blok(0,7,27,36.5,'t',true); ovaal(7.4,31.75,2.3,4.6);
-    blok(1,24,44,53.5,'t',true); ovaal(26,48.75,2.1,4.6);
+    blok(0,7,27,36.5,'t',true); ovaal(8.4,31.75,1.6,4.6);
+    blok(0.3,24,44,53.5,'t',true); ovaal(26.2,48.75,2.3,4.7);
     blok(50.5,62.5,44,53.5,'t',true); ovaal(48.5,48.75,2.0,4.6);
-    blok(-7,37,59,64,'t',false); blok(-12,-7,15,65,'o',false);
-    vTreesD(sc,TR,0.55);
+    blok(-6,36.5,60.75,65,'t',false,true); blok(-11.3,-6.5,15,65,'o',false);
+    for(const [a,b] of [[15,51],[53,65]]) haag(-12.8,-11.4,a,b,1.6); for(const [a,b] of [[-5.25,2.25],[2.75,8.5],[10.5,16.25],[16.75,26.75]]) haag(a,b,65.3,66.8,1.2); // lange hagen achter de rijen langs de klinkerpaden (luchtfoto: donkere stroken met slagschaduw)
+    vTreesD(sc,TR,0.5);
+    { const pM=new THREE.MeshStandardMaterial({color:0x6b6f72,roughness:.6}); for(let k=0;k<4;k++){ const q=E(37.5+k*1.85,62+k*0.5); vBox(sc,q[0],0.5,q[1],0.18,1.0,0.18,pM); } } // paaltjes bij de uitgang zuidoost (schaduwstreepjes op de luchtfoto)
     { const pM=new THREE.MeshStandardMaterial({color:0x6b6f72,roughness:.6}); for(const [a,b,m] of [[[10.5,4.5],[14.5,-0.5],5],[[16,9.5],[27,2.5],8]]) for(let k=0;k<m;k++){ const f=k/(m-1), q=E(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f); vBox(sc,q[0],0.45,q[1],0.18,0.9,0.18,pM); } } // twee rijen lage paaltjes bij de noordingang (streepjes met schaduw op de luchtfoto; soort paal geschat)
     { const wM=new THREE.MeshStandardMaterial({color:0xf2f2ef,roughness:.5}), gM=new THREE.MeshStandardMaterial({color:0x2b3238,roughness:.2}), bM=new THREE.MeshStandardMaterial({color:0x3a3d40,roughness:.7}), ry=RY+Math.PI/2;
       let q=E(43,22.6); vBox(sc,q[0],1.6,q[1],4.2,2.6,2.2,wM,ry); q=E(43,19.6); vBox(sc,q[0],1.05,q[1],1.8,1.7,2.1,wM,ry); vBox(sc,q[0],1.45,q[1],0.6,0.7,2.12,gM,ry); // witte bestelwagen met laadbak
