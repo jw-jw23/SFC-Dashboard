@@ -3466,6 +3466,10 @@ async function loadThree(){ let last;
   const th=document.getElementById('three'); if(th) th.innerHTML='<div class="v3err">The 3D view could not be loaded (no connection to the 3D library). Check your internet connection and refresh the page. The map still works.</div>';
   throw last; }
 const [THREE, OrbitControls] = await loadThree();
+// Dieptevoorrang (11 dec 2026, glitches): met de logaritmische dieptebuffer doet polygonOffset niets en geeft log2 op de GPU kleine afrondfouten,
+// waardoor lagen die maar 1-5 mm boven elkaar liggen (klinkers, strepen, gras op de grond) flikkeren. Materialen met de define SFC_ZB krijgen daarom
+// een kleine, vaste verschuiving in de diepte zelf: negatief = naar voren (wint), positief = naar achteren. Zie zLayers().
+THREE.ShaderChunk.logdepthbuf_fragment=THREE.ShaderChunk.logdepthbuf_fragment.replace(/(gl_FragDepth(?:EXT)?) = ([^;]+);/,'float sfcD = $2;\n#ifdef SFC_ZB\n\tsfcD += float( SFC_ZB ) * ( 0.5 * fwidth( sfcD ) + 1.5e-5 );\n#endif\n\t$1 = sfcD;');
 
 let inited=false, running=false, renderer, scene, camera, controls, container;
 let stadium, markerGroup, routeGroup, pickables=[], onPick=null, curState, curVisible, highlightId=null;
@@ -4915,17 +4919,17 @@ function buildDanieCraven(group, scenery){
       // stuwmeer (luchtfoto): wateroppervlak op peil, steenbekleding op de rand zit in de grondkleur
       const ws=new THREE.Shape(); DCENV.RES.forEach(([x,z],i)=>i?ws.lineTo(x,-z):ws.moveTo(x,-z));
       const wm=new THREE.Mesh(new THREE.ShapeGeometry(ws),new THREE.MeshStandardMaterial({color:0x5b7466,roughness:.25,metalness:.15})); wm.rotation.x=-Math.PI/2; wm.position.y=DCENV.RES_LEV; wm.userData.noLift=true; group.add(wm); }
-    // sportvelden oost volgens Jurre's luchtfoto (30 nov): 6 rugbyvelden in twee rijen en het cricketveld (Maties Cricket Club); middens gemeten op de luchtfoto via de lichtmasten
+    // sportvelden oost volgens Jurre's luchtfoto (30 nov; 11 dec: 6 cm boven het terrein i.p.v. 3, flikkerde van ver): 6 rugbyvelden in twee rijen en het cricketveld (Maties Cricket Club); middens gemeten op de luchtfoto via de lichtmasten
     { const wM=new THREE.MeshBasicMaterial({color:0xf2f2ee}), pM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}), turfM=new THREE.MeshStandardMaterial({color:0x5f9a3f,roughness:1});
       const flat=(g,w,l,x,y,z,m)=>{ const q=new THREE.Mesh(new THREE.PlaneGeometry(w,l),m); q.rotation.x=-Math.PI/2; q.position.set(x,y,z); g.add(q); return q; };
-      [[123.2,-60.1],[202.2,-47.2],[284.2,-27.3],[114.3,80.9],[195.9,96.8],[280.8,107.0]].forEach(([fx,fz],n)=>{ const hw=34, hl=50, ig=8, y0=gH(fx,fz)+0.03, fg=new THREE.Group(); fg.userData.noLift=true;
+      [[123.2,-60.1],[202.2,-47.2],[284.2,-27.3],[114.3,80.9],[195.9,96.8],[280.8,107.0]].forEach(([fx,fz],n)=>{ const hw=34, hl=50, ig=8, y0=gH(fx,fz)+0.06, fg=new THREE.Group(); fg.userData.noLift=true;
         flat(fg,hw*2+6,hl*2+ig*2+6,fx,y0,fz,turfM).receiveShadow=true;
         const ln=(x0,z0,x1,z1)=>flat(fg,Math.max(0.12,Math.abs(x1-x0)),Math.max(0.12,Math.abs(z1-z0)),fx+(x0+x1)/2,y0+0.02,fz+(z0+z1)/2,wM);
         ln(-hw,-hl-ig,-hw,hl+ig); ln(hw,-hl-ig,hw,hl+ig); for(const zz of [-hl-ig,-hl,-hl+22,0,hl-22,hl,hl+ig]) ln(-hw,zz,hw,zz);
         for(const sz of [-1,1]){ const zz=fz+sz*hl; for(const dx of [-2.8,2.8]){ const u=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,12,8),pM); u.position.set(fx+dx,y0+6,zz); u.castShadow=true; fg.add(u); }
           const cb=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,5.6,8),pM); cb.rotation.z=Math.PI/2; cb.position.set(fx,y0+3,zz); fg.add(cb); }
         group.add(fg); register(fg,'rugbyOost'+(n+1),'Rugby field '+(n+1)); });
-      { const cx=416.1, cz=47.4, y0=gH(cx,cz)+0.03, cg=new THREE.Group(); cg.userData.noLift=true; // cricketveld: rond speelveld met grensrand en het middenvak (luchtfoto)
+      { const cx=416.1, cz=47.4, y0=gH(cx,cz)+0.06, cg=new THREE.Group(); cg.userData.noLift=true; // cricketveld: rond speelveld met grensrand en het middenvak (luchtfoto)
         const ov=new THREE.Mesh(new THREE.CircleGeometry(62,64),new THREE.MeshStandardMaterial({color:0x6aa646,roughness:1})); ov.rotation.x=-Math.PI/2; ov.position.set(cx,y0,cz); ov.receiveShadow=true; cg.add(ov);
         const rope=new THREE.Mesh(new THREE.RingGeometry(59.6,60,96),wM); rope.rotation.x=-Math.PI/2; rope.position.set(cx,y0+0.02,cz); cg.add(rope);
         const sq=flat(cg,28,28,cx,y0+0.02,cz-4,new THREE.MeshStandardMaterial({color:0x7d7a5c,roughness:1})); sq.rotation.z=-0.28;
@@ -4947,7 +4951,7 @@ function buildDanieCraven(group, scenery){
     group.add(hz); DC_HZ=hz; }
 }
 
-let builtVenue=null, naAdded=false, scenery=null, groundPlane=null;
+let builtVenue=null, naAdded=false, scenery=null, groundPlane=null, resetView=null;
 // ---- DHL Stadium en Athlone Stadium: alleen stadion en eigen terrein, nagebouwd naar luchtfoto's (1 eenheid = 1 m, x = oost, z = zuid) ----
 function vGeo(pos,col,idx){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); if(col) g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); if(idx) g.setIndex(idx); g.computeVertexNormals(); return g; }
 function vMesh(group,g,mat,shadow=true){ const m=new THREE.Mesh(g,mat); m.castShadow=shadow; m.receiveShadow=true; group.add(m); return m; }
@@ -5207,12 +5211,12 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
   // trap als één mesh: treden (0,15 m) + optreden, met wangmuren aan beide kanten en leuningen in de looprichting
   const treadM=new THREE.MeshStandardMaterial({color:0xb7b3ab,roughness:.95,side:dbl}), riserM=new THREE.MeshStandardMaterial({color:0x8f8b84,roughness:.95,side:dbl}), cheekM=new THREE.MeshStandardMaterial({color:0xc3beb4,roughness:.9,side:dbl}), railM=new THREE.MeshStandardMaterial({color:0xaeb3b7,metalness:.6,roughness:.35});
   const L=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
-  const stair=(S)=>{ const n=Math.round(H/0.15), hs=H/n, tp=[],ti=[],rp=[],ri=[],cp=[],ci=[];
+  const stair=(S)=>{ const fS=0.03/Math.hypot(S.B[1][0]-S.B[0][0],S.B[1][1]-S.B[0][1]); /* linker wangmuur 3 cm naar binnen: lag precies in de podiumwand en flikkerde */ const n=Math.round(H/0.15), hs=H/n, tp=[],ti=[],rp=[],ri=[],cp=[],ci=[];
     const quad=(P,I,a,b,c,d)=>{ const k=P.length/3; P.push(...a,...b,...c,...d); I.push(k,k+1,k+2,k,k+2,k+3); };
     for(let i=0;i<n;i++){ const f0=i/n, f1=(i+1)/n, a0=L(S.B[0],S.T[0],f0), b0=L(S.B[1],S.T[1],f0), a1=L(S.B[0],S.T[0],f1), b1=L(S.B[1],S.T[1],f1), y0=i*hs, y1=(i+1)*hs;
       quad(rp,ri,[a0[0],y0,a0[1]],[b0[0],y0,b0[1]],[b0[0],y1,b0[1]],[a0[0],y1,a0[1]]); // optrede
       quad(tp,ti,[a0[0],y1,a0[1]],[b0[0],y1,b0[1]],[b1[0],y1,b1[1]],[a1[0],y1,a1[1]]); // trede
-      for(const [p,q] of [[a0,a1],[b0,b1]]){ const top=Math.min(H,y1)+1.0; quad(cp,ci,[p[0],0,p[1]],[q[0],0,q[1]],[q[0],top,q[1]],[p[0],top,p[1]]); } } // wangmuren met borstwering
+      for(const [p,q] of [[L(a0,b0,fS),L(a1,b1,fS)],[b0,b1]]){ const top=Math.min(H,y1)+1.0; quad(cp,ci,[p[0],0,p[1]],[q[0],0,q[1]],[q[0],top,q[1]],[p[0],top,p[1]]); } } // wangmuren met borstwering
     for(const [P,I,M] of [[tp,ti,treadM],[rp,ri,riserM],[cp,ci,cheekM]]){ const g=vGeo(P,null,I); vMesh(sc,g,M); }
     for(let k=1;k<=S.rails;k++){ const f=k/(S.rails+1), b=L(S.B[0],S.B[1],f), t=L(S.T[0],S.T[1],f); vBeam(sc,[b[0],0.95,b[1]],[t[0],H+0.95,t[1]],0.06,0.06,railM);
       for(let j=0;j<=6;j++){ const q=L(b,t,j/6), y=H*j/6; vBox(sc,q[0],y+0.48,q[1],0.06,0.95,0.06,railM); } } };
@@ -5314,7 +5318,7 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
   // klinkers met dunne grijze lijnen om de 8,5 m (haaks op de poortlijn), twee donkerrode banden (o 43,6–52,4 en 78–86,4), lichtmasten op de bandhoeken, Norfolk-dennen, een tuinstrook met bomen langs de atletiekbaan en een bomenrij aan de oostkant
   { const A=[-67.9,182.7], d=[0.565,0.825], n=[-0.825,0.565], G=(t,o)=>[A[0]+d[0]*t+n[0]*o, A[1]+d[1]*t+n[1]*o], q=(t0,t1,o0,o1)=>[G(t0,o0),G(t1,o0),G(t1,o1),G(t0,o1)];
     const klinker=new THREE.MeshStandardMaterial({color:0xb27a5e,roughness:1,side:dbl}), rood=new THREE.MeshStandardMaterial({color:0x8e5446,roughness:1,side:dbl}), lijn=new THREE.MeshStandardMaterial({color:0x9a958d,roughness:1,side:dbl}), gras=new THREE.MeshStandardMaterial({color:0x6d8a4a,roughness:1,side:dbl}), zwart=new THREE.MeshStandardMaterial({color:0x26292b,metalness:.4,roughness:.5}), licht=new THREE.MeshStandardMaterial({color:0xdcdad2,roughness:.5}), muurM=new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:.9});
-    poly([G(-6,25),G(98,25),G(98,110),G(30,110),G(30,160),G(12,160),G(12,100),G(0,100),G(0,45),G(-6,45)],0.03,klinker);
+    poly([G(-6,25),G(98,25),G(98,110),G(30,110),G(30,160),G(12,160),G(12,100),G(0,100),G(0,45),G(-6,45)],0.0305,klinker); /* net boven de klinkers van het voorplein (lagen lagen eerst op dezelfde hoogte en flikkerden) */
     poly(q(0,12,45,100),0.033,gras); poly(q(88,96,30,43),0.033,gras); poly(q(88,98,48,86),0.033,gras); poly(q(30,98,110,160),0.031,gras);
     poly(q(13,98,43.6,52.4),0.036,rood); poly(q(14,96,78,86.4),0.036,rood);
     for(let t=11;t<98;t+=8.5){ poly(q(t-0.18,t+0.18,25,43.6),0.038,lijn); poly(q(t-0.18,t+0.18,52.4,78),0.038,lijn); poly(q(t-0.18,t+0.18,86.4,110),0.038,lijn); }
@@ -5335,7 +5339,7 @@ function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten 
   { const A=[-200,-10], d=[0.569,0.822], n=[-0.822,0.569], W=(t,o)=>[A[0]+d[0]*t+n[0]*o, A[1]+d[1]*t+n[1]*o], q=(t0,t1,o0,o1)=>[W(t0,o0),W(t1,o0),W(t1,o1),W(t0,o1)];
     const asfM=new THREE.MeshStandardMaterial({color:0x5d5f61,roughness:1,side:dbl}), klinker=new THREE.MeshStandardMaterial({color:0xb27a5e,roughness:1,side:dbl}), lijn=new THREE.MeshStandardMaterial({color:0xa9a49b,roughness:1,side:dbl}), wit=new THREE.MeshStandardMaterial({color:0xeeeeea,roughness:.8,side:dbl});
     poly(q(-40,228,8.5,15.5),0.041,asfM); for(let t=-38;t<226;t+=6) poly(q(t,t+3,11.9,12.1),0.046,wit); poly(q(-40,228,15.5,19.5),0.034,pave);
-    poly(q(110,228,19.5,48),0.03,klinker); for(const o of [22.7,37.7]) poly(q(110,228,o-0.4,o+0.4),0.036,lijn);
+    poly(q(110,228,19.5,48),0.0303,klinker); /* boven de plaveisel-basis van het Fan Walk-plein (lag er precies op: flikkerde) */ for(const o of [22.7,37.7]) poly(q(110,228,o-0.4,o+0.4),0.036,lijn);
     const T=[]; for(const t of [49.2, 58.0, 65.8, 75.2, 84.2, 117.8, 126.0, 169.0, 184.5, 193.0, 201.5]) T.push(W(t,6.5)); for(const t of [-4.5, 6.5, 14.8, 23.8, 32.0, 40.5, 48.8, 57.8, 89.2, 107.2, 124.2, 138.8, 153.5, 170.0, 229.5]) T.push(W(t,17.5)); for(const t of [116.5, 133.8, 142.5, 151.0, 159.5, 167.8, 176.5, 185.2, 193.5, 202.0, 210.5]) T.push(W(t,41)); for(let t=117.5;t<225;t+=16.4) T.push(W(t,27));
     vTreesD(sc,T,0.85,true); }
   // Street View Z03 (sep 2026): kassagebouw met blauwe 'IN IT TOGETHER'-band (Stormers) direct ten noordwesten van zuil 01, in de lijn van de westwand
@@ -6002,6 +6006,7 @@ function buildAthlone(group){
     const wit=new THREE.MeshStandardMaterial({color:0xf1f0ec,roughness:.7}), dgr=new THREE.MeshStandardMaterial({color:0x55585c,roughness:.7}), blauw=new THREE.MeshStandardMaterial({color:0x2d6fb0,roughness:.6});
     GATE.forEach(([x1,z1,x2,z2,lb],k)=>{ const L=Math.hypot(x2-x1,z2-z1), ry=-Math.atan2(z2-z1,x2-x1), mx=(x1+x2)/2, mz=(z1+z2)/2, n=Math.max(2,Math.floor((L-4)/1.6)), ux=(x2-x1)/L, uz=(z2-z1)/L, w=n*1.6+1, e=w+3;
       vGate(group,x1+ux*w/2,z1+uz*w/2,ry,n); if(L-e>0.1) vPalisade(group,[[x1+ux*e,z1+uz*e],[x2,z2]],2.4,'#d9dcd8'); vBox(group,mx,3.6,mz,L+1.5,0.35,5,k===3?dgr:wit,ry); // luifel: wit bij NW en ZW, donker bij ZO
+      { const pm=k===3?dgr:wit, nP=Math.max(2,Math.ceil((L+0.7)/8)+1); for(let i=0;i<nP;i++){ const u=-(L+0.7)/2+(L+0.7)*i/(nP-1); for(const v of [-2.2,2.2]) vBox(group,mx+ux*u-uz*v,1.72,mz+uz*u+ux*v,0.2,3.44,0.2,pm); } } // kolommetjes onder de luifel (11 dec 2026: de luifel zweefde zonder steun)
       if(lb){ const l=labelSprite(lb,'#6e0c2c','#ffffff',1.4); l.material.depthTest=true; l.position.set(mx*1.08,7.5,mz*1.08); group.add(l); } });
     vBox(group,-59,1.6,-96.5,7,3.2,6,wit); vBox(group,-59,2.7,-96.5,7.1,0.7,6.1,blauw); } // luchtfoto z20: wit blok x -62..-55 naast de boogvoet // poortgebouwtje (foto: wit met blauwe band) naast de noordwestingang
   // hoeken: betonnen trappen tussen de tribunes
@@ -6068,7 +6073,7 @@ function buildStadium(){
   const naR = V.id==='dhl'?192:V.id==='athlone'?215:140, naY = V.id==='dhl'?1.3:1.5; // DHL: noordpijl voorbij het talud en de ringweg, op maaiveld (podium nu 7 m) /* noordpijl: geplaatst na de draaiing van het stadion, zie placeNorth */
   { const far=custom; scene.fog.near=far?520:350; scene.fog.far=far?1700:900; scene.userData.fog=[scene.fog.near,scene.fog.far]; camera.far=2500; camera.updateProjectionMatrix();
     scene.traverse(o=>{ if(o.isHemisphereLight) o.intensity=V.id==='dhl'?0.62:0.9; if(o.isDirectionalLight){ o.intensity=V.id==='dhl'?2.2:1.6; const r=V.id==='dhl'?200:(custom?150:125); if(V.id==='dhl') o.position.set(-50,175,-165); else o.position.set(-120,180,90); /* DHL: zon uit het noorden (zuidelijk halfrond); dakschaduw over de noordhelft van het veld zoals op Jurre's foto 10 dec */ Object.assign(o.shadow.camera,{left:-r,right:r,top:r,bottom:-r,far:r*2+250}); o.shadow.camera.updateProjectionMatrix(); } }); }
-  colCache=null; bakeStatic(stadium);
+  zLayers([stadium,scenery,groundPlane]); colCache=null; bakeStatic(stadium);
   stadium.rotation.y = -V.rot*Math.PI/180; stadium.updateMatrixWorld(true); placeNorth(naR,naY);
   const rs=document.getElementById('rotSlider'); if(rs){ rs.value=V.rot; document.getElementById('rotLbl').textContent=V.rot+'°'; }
 }
@@ -6208,7 +6213,7 @@ function buildMarkers(){
     m.rotation.x=-Math.PI/2; m.position.y=0.2; routeGroup.add(m);
   }
   scene.add(markerGroup); scene.add(routeGroup);
-  if(builtVenue!==window.__SFC_VENUE().id) buildStadium();
+  if(builtVenue!==window.__SFC_VENUE().id){ buildStadium(); if(resetView) resetView(); }
   buildFlow3D();
 }
 
@@ -6283,6 +6288,7 @@ function init(el){
   const help=document.createElement('div'); help.className='v3help'; el.appendChild(help);
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{ bar.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); goView(b.dataset.v, help); });
   goView('overview',help); bar.querySelector('button').classList.add('on');
+  resetView=()=>{ bar.querySelectorAll('button').forEach((x,i)=>x.classList.toggle('on',i===0)); goView('overview',help); }; // ander stadion: terug naar Overview (11 dec: je stond anders in Walk around midden in een tribune van het nieuwe stadion)
 
   // picking
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let down=null;
@@ -6388,7 +6394,18 @@ function colCast(origin,dir,far,noGhost){
   for(let i=Math.floor((_cv.x-L)/CELL);i<=Math.floor((_cv.x+L)/CELL);i++) for(let j=Math.floor((_cv.z-L)/CELL);j<=Math.floor((_cv.z+L)/CELL);j++){ const a=colCache.cells.get(i+','+j); if(a) for(const m of a) if(!(noGhost&&m.userData.ghost)) set.add(m); }
   if(!set.size) return null; const h=wRay.intersectObjects([...set],false); return h[0]||null; }
 function matKey(m){ if(['map','normalMap','alphaMap','emissiveMap','roughnessMap','aoMap','lightMap','bumpMap','envMap'].some(k=>m[k])||m.transparent) return m.uuid;
-  return [m.type,m.color&&m.color.getHexString(),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.side,m.vertexColors,m.wireframe,m.opacity,m.polygonOffset,m.polygonOffsetFactor,m.depthTest,m.depthWrite,m.visible].join(); }
+  return [m.defines&&m.defines.SFC_ZB,m.type,m.color&&m.color.getHexString(),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.side,m.vertexColors,m.wireframe,m.opacity,m.polygonOffset,m.polygonOffsetFactor,m.depthTest,m.depthWrite,m.visible].join(); }
+// platte laagjes (dikte < 4 mm) die binnen 5 cm boven andere platte laagjes liggen krijgen per stapje hoger een beetje dieptevoorrang (SFC_ZB, zie boven);
+// bestaande polygonOffset-materialen krijgen hun offset nu echt (11 dec 2026: flikkerende klinkers/grasbermen bij DHL en Athlone)
+function zLayers(roots){ const flat=[], b=new THREE.Box3(), cache=new Map();
+  for(const r of roots) if(r) r.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)) return; const m=o.material;
+    if(m.polygonOffset && !(m.defines&&m.defines.SFC_ZB!=null)){ m.defines={...(m.defines||{}),SFC_ZB:m.polygonOffsetFactor>0?2:-2}; m.needsUpdate=true; }
+    if(o.isInstancedMesh) return; const g=o.geometry; if(!g||!g.attributes.position) return; if(!g.boundingBox) g.computeBoundingBox(); o.updateWorldMatrix(true,false); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+    if(b.max.y-b.min.y<0.004) flat.push([o,(b.max.y+b.min.y)/2]); });
+  const lv=[...new Set(flat.map(f=>Math.round(f[1]*5000)))].sort((a,c)=>a-c);
+  for(const [o,y] of flat){ const k=Math.round(y*5000); let rank=0; for(const l of lv){ if(l>=k) break; if(l>k-250) rank++; } if(!rank){ if(o.userData.zMat0) o.material=o.userData.zMat0; continue; } rank=Math.min(rank,8);
+    const m=o.userData.zMat0||o.material; o.userData.zMat0=m; const base=(m.defines&&m.defines.SFC_ZB)||0, key=m.uuid+'|'+rank; let c=cache.get(key);
+    if(!c){ c=m.clone(); c.defines={...(m.defines||{}),SFC_ZB:base-rank}; cache.set(key,c); } o.material=c; } }
 function bakeStatic(root){
   const parents=[]; root.traverse(o=>{ if(o.children&&o.children.length>1) parents.push(o); });
   const keep=['position','normal','uv','color'], nmx=new THREE.Matrix3(), v=new THREE.Vector3();
