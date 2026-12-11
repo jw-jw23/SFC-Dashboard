@@ -5948,6 +5948,7 @@ function buildAthlone(group){
     // luchtfoto z20 (6 dec): dak bijna rechthoekig, van de voorrand boven de eerste rij (x ~39) tot de achtergevel (x ~77), z -64..64, alleen de buitenhoeken afgerond (r ~14)
     const RW=z=>{ const a=Math.abs(z); return 38-(a>50?14-Math.sqrt(Math.max(0,196-(a-50)**2)):0); }, RY=u=>27+2.5*Math.sin(Math.PI*u)-1*u;
     { const rg=new THREE.PlaneGeometry(1,128,20,40); rg.rotateX(-Math.PI/2); const p=rg.attributes.position; for(let i=0;i<p.count;i++){ const u=p.getX(i)+0.5, z=p.getZ(i), w=RW(z); p.setX(i,1+u*w); p.setY(i,RY(u)); }
+      for(let z=-58;z<58;z+=2){ const zc=z+1, w=RW(zc), xw=Math.min(37.6,1+w-0.2), yt=RY((xw-1)/w); vBox(g,xw,(22+yt)/2,zc,0.3,yt-22,2.02,concM); } // achtergevel dicht tot onder het dak (foto WXV 24 okt 2026: achter de bovenste rij geen lucht; er zat een open strook van 4 m)
       rg.computeVertexNormals(); const top=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:.45,side:THREE.FrontSide})); top.castShadow=true; g.add(top);
       const und=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0x5d6166,roughness:.6,side:THREE.BackSide})); und.receiveShadow=true; g.add(und);
       vBox(g,1,27,0,0.6,1.6,128,new THREE.MeshStandardMaterial({color:0xe6e6e2}));
