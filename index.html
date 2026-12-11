@@ -3467,9 +3467,12 @@ async function loadThree(){ let last;
   throw last; }
 const [THREE, OrbitControls] = await loadThree();
 // Dieptevoorrang (11 dec 2026, glitches): met de logaritmische dieptebuffer doet polygonOffset niets en geeft log2 op de GPU kleine afrondfouten,
-// waardoor lagen die maar 1-5 mm boven elkaar liggen (klinkers, strepen, gras op de grond) flikkeren. Materialen met de define SFC_ZB krijgen daarom
+// waardoor lagen die maar 1-5 mm boven elkaar liggen (klinkers, strepen, gras op de grond) flikkeren. Materialen met userData.sfcZB (setZB) krijgen daarom
 // een kleine, vaste verschuiving in de diepte zelf: negatief = naar voren (wint), positief = naar achteren. Zie zLayers().
-THREE.ShaderChunk.logdepthbuf_fragment=THREE.ShaderChunk.logdepthbuf_fragment.replace(/(gl_FragDepth(?:EXT)?) = ([^;]+);/,'float sfcD = $2;\n#ifdef SFC_ZB\n\tsfcD += float( SFC_ZB ) * ( 0.5 * fwidth( sfcD ) + 1.5e-5 );\n#endif\n\t$1 = sfcD;');
+THREE.ShaderChunk.logdepthbuf_fragment=THREE.ShaderChunk.logdepthbuf_fragment.replace(/(gl_FragDepth(?:EXT)?) = ([^;]+);/,'float sfcD = $2;\n#ifdef SFC_ZBU\n\tsfcD += sfcZB * ( 0.5 * fwidth( sfcD ) + 1.5e-5 );\n#endif\n\t$1 = sfcD;');
+// de waarde zit in een uniform (niet in een define), zodat alle lagen dezelfde shader delen: anders moest de GPU ~20 extra shaders compileren en duurde het eerste openen van 3D langer (Jurre 11 dec)
+const zbHook=function(sh){ sh.uniforms.sfcZB={value:this.userData.sfcZB||0}; sh.fragmentShader='uniform float sfcZB;\n#define SFC_ZBU\n'+sh.fragmentShader; };
+function setZB(m,v){ m.userData.sfcZB=v; m.onBeforeCompile=zbHook; m.needsUpdate=true; }
 
 let inited=false, running=false, renderer, scene, camera, controls, container;
 let stadium, markerGroup, routeGroup, pickables=[], onPick=null, curState, curVisible, highlightId=null;
@@ -6395,18 +6398,18 @@ function colCast(origin,dir,far,noGhost){
   for(let i=Math.floor((_cv.x-L)/CELL);i<=Math.floor((_cv.x+L)/CELL);i++) for(let j=Math.floor((_cv.z-L)/CELL);j<=Math.floor((_cv.z+L)/CELL);j++){ const a=colCache.cells.get(i+','+j); if(a) for(const m of a) if(!(noGhost&&m.userData.ghost)) set.add(m); }
   if(!set.size) return null; const h=wRay.intersectObjects([...set],false); return h[0]||null; }
 function matKey(m){ if(['map','normalMap','alphaMap','emissiveMap','roughnessMap','aoMap','lightMap','bumpMap','envMap'].some(k=>m[k])||m.transparent) return m.uuid;
-  return [m.defines&&m.defines.SFC_ZB,m.type,m.color&&m.color.getHexString(),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.side,m.vertexColors,m.wireframe,m.opacity,m.polygonOffset,m.polygonOffsetFactor,m.depthTest,m.depthWrite,m.visible].join(); }
-// platte laagjes (dikte < 4 mm) die binnen 5 cm boven andere platte laagjes liggen krijgen per stapje hoger een beetje dieptevoorrang (SFC_ZB, zie boven);
+  return [m.userData&&m.userData.sfcZB,m.type,m.color&&m.color.getHexString(),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.side,m.vertexColors,m.wireframe,m.opacity,m.polygonOffset,m.polygonOffsetFactor,m.depthTest,m.depthWrite,m.visible].join(); }
+// platte laagjes (dikte < 4 mm) die binnen 5 cm boven andere platte laagjes liggen krijgen per stapje hoger een beetje dieptevoorrang (setZB, zie boven);
 // bestaande polygonOffset-materialen krijgen hun offset nu echt (11 dec 2026: flikkerende klinkers/grasbermen bij DHL en Athlone)
 function zLayers(roots){ const flat=[], b=new THREE.Box3(), cache=new Map();
   for(const r of roots) if(r) r.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)) return; const m=o.material;
-    if(m.polygonOffset && !(m.defines&&m.defines.SFC_ZB!=null)){ m.defines={...(m.defines||{}),SFC_ZB:m.polygonOffsetFactor>0?2:-2}; m.needsUpdate=true; }
+    if(m.polygonOffset && m.userData.sfcZB==null) setZB(m,m.polygonOffsetFactor>0?2:-2);
     if(o.isInstancedMesh) return; const g=o.geometry; if(!g||!g.attributes.position) return; if(!g.boundingBox) g.computeBoundingBox(); o.updateWorldMatrix(true,false); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
     if(b.max.y-b.min.y<0.004) flat.push([o,(b.max.y+b.min.y)/2]); });
   const lv=[...new Set(flat.map(f=>Math.round(f[1]*5000)))].sort((a,c)=>a-c);
   for(const [o,y] of flat){ const k=Math.round(y*5000); let rank=0; for(const l of lv){ if(l>=k) break; if(l>k-250) rank++; } if(!rank){ if(o.userData.zMat0) o.material=o.userData.zMat0; continue; } rank=Math.min(rank,8);
-    const m=o.userData.zMat0||o.material; o.userData.zMat0=m; const base=(m.defines&&m.defines.SFC_ZB)||0, key=m.uuid+'|'+rank; let c=cache.get(key);
-    if(!c){ c=m.clone(); c.defines={...(m.defines||{}),SFC_ZB:base-rank}; cache.set(key,c); } o.material=c; } }
+    const m=o.userData.zMat0||o.material; o.userData.zMat0=m; const base=m.userData.sfcZB||0, key=m.uuid+'|'+rank; let c=cache.get(key);
+    if(!c){ c=m.clone(); setZB(c,base-rank); cache.set(key,c); } o.material=c; } }
 function bakeStatic(root){
   const parents=[]; root.traverse(o=>{ if(o.children&&o.children.length>1) parents.push(o); });
   const keep=['position','normal','uv','color'], nmx=new THREE.Matrix3(), v=new THREE.Vector3();
