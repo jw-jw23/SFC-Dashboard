@@ -1,6 +1,6 @@
 // SFC Security Dashboard - offline support.
 // - The page itself: always fetched fresh from the internet first; the saved copy is only used without internet
-//   (or when the network takes longer than 8 seconds), so "refresh to see changes" keeps working.
+//   (or when the network takes longer than 4 seconds), so "refresh to see changes" keeps working.
 // - three.js (3D), fonts and icons are kept on the device. (The offline street map is inside the page itself.)
 // - Live data (Supabase) and the Esri aerial photo are never stored by this file.
 const V = 'v1';
@@ -35,7 +35,7 @@ function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new E
 async function pageFirst(req) {
   const c = await caches.open(PAGE);
   const net = fetch(req).then(r => { if (r.ok) c.put(HOME, r.clone()); return r; });
-  try { return await Promise.race([net, timeout(8000)]); }
+  try { return await Promise.race([net, timeout(4000)]); } // 12 dec 2026: 4 s i.p.v. 8 s - bij slecht bereik in het stadion sneller de bewaarde versie (de nieuwe wordt op de achtergrond alsnog opgehaald en bewaard)
   catch (err) {
     const hit = await c.match(HOME);
     if (hit) { net.catch(() => {}); return hit; }

@@ -2541,16 +2541,21 @@ function setView(v){
   $('#map').style.display=v==='map'?'block':'none'; $('#three').style.display=v==='3d'?'block':'none';
   $('#toolbar').classList.toggle('show',editMode); $('#toolbar').classList.toggle('in3d',v==='3d'); if(v==='3d' && tool && !tool.startsWith('item:')){ cancelDrawing(); tool=null; renderLib(); } updateToolMsg();
   updateBanner(); renderLayers();
-  if(v==='map'){ map.invalidateSize(); window.Stadium3D && window.Stadium3D.pause(); }
+  if(v==='map'){ map.invalidateSize(); window.Stadium3D && window.Stadium3D.pause(); prewarm3D(); }
   else {
-    if(window.Stadium3D){ const th=$('#three'), go=()=>{ if(view!=='3d') return; window.Stadium3D.show(th, state, visible, id=>select('item',id)); const l=th.querySelector('.v3load'); if(l) l.remove(); };
-      // eerste keer 3D: het stadion bouwen duurt op een telefoon een paar seconden; eerst 'laden' tonen zodat het niet vastgelopen lijkt
-      if(!th.querySelector('canvas')){ if(!th.querySelector('.v3load')) th.insertAdjacentHTML('beforeend','<div class="v3load"><i></i>Building the 3D stadium…</div>'); requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(go,0))); }
+    if(window.Stadium3D){ const th=$('#three'), go=()=>{ if(view!=='3d') return; const done=()=>{ const l=th.querySelector('.v3load'); if(l) l.remove(); }; const r=window.Stadium3D.show(th, state, visible, id=>select('item',id)); if(r&&r.then) r.then(done,done); else done(); };
+      // eerste keer 3D (of een stadion dat nog niet gebouwd is): het bouwen duurt op een telefoon een paar seconden; eerst 'laden' tonen zodat het niet vastgelopen lijkt
+      if(!th.querySelector('canvas') || (window.Stadium3D.has && !window.Stadium3D.has(curVenue().id))){ if(!th.querySelector('.v3load')) th.insertAdjacentHTML('beforeend','<div class="v3load"><i></i>Building the 3D stadium…</div>'); requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(go,0))); }
       else go(); }
     else $('#three').innerHTML='<div class="v3err">3D view is loading… Check your internet connection if this persists.</div>';
   }
 }
 function refresh3D(){ if(window.Stadium3D && view==='3d') window.Stadium3D.refresh(state, visible); }
+// 3D alvast klaarzetten (12 dec 2026, Jurre: "korter laden"): op een computer, als je 4 s niets doet op de kaart, wordt het stadion op de achtergrond gebouwd
+let pre3T=null; function prewarm3D(){ clearTimeout(pre3T); pre3T=null; if(isMob()||!window.Stadium3D||!window.Stadium3D.prebuild||window.Stadium3D.has(curVenue().id)) return;
+  pre3T=setTimeout(()=>{ pre3T=null; const go=()=>{ if(view!=='map'||!$('#menu').classList.contains('hide')||isMob()||window.Stadium3D.has(curVenue().id)) return; try{ window.Stadium3D.prebuild($('#three'), state, visible); }catch(e){ console.warn('3D prebuild',e); } };
+    window.requestIdleCallback ? requestIdleCallback(go,{timeout:3000}) : go(); },4000); }
+['pointerdown','keydown','wheel'].forEach(ev=>document.addEventListener(ev,()=>{ if(pre3T) prewarm3D(); },{passive:true,capture:true}));
 $('#tabMap').onclick=()=>setView('map'); $('#tab3d').onclick=()=>setView('3d');
 function updateBanner(){
   const b=$('#banner'); const empty=!planCount(state);
@@ -2570,7 +2575,7 @@ function updateBanner(){
     state.config=clone.config; save(); renderAll(); updateBanner(); toast('Set-up copied');
   };
 }
-window.__onStadium3DReady=()=>{ if(view==='3d') setView('3d'); };
+window.__onStadium3DReady=()=>{ if(view==='3d') setView('3d'); else if($('#menu').classList.contains('hide')) prewarm3D(); };
 
 /* ============ CLOCK ============ */
 function tick(){ $('#clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
@@ -3477,8 +3482,8 @@ function setZB(m,v){ m.userData.sfcZB=v; m.onBeforeCompile=zbHook; m.needsUpdate
 let inited=false, running=false, renderer, scene, camera, controls, container;
 let stadium, markerGroup, routeGroup, pickables=[], onPick=null, curState, curVisible, highlightId=null;
 let walk=false, yaw=0, pitchA=0; const TOUCH3=(navigator.maxTouchPoints||0)>0 || matchMedia('(pointer:coarse)').matches; const SMALL3=document.body.classList.contains('mob'); const joy={x:0,y:0}; let edit3D=false, selObj=null, selBox=null;
-function clearSel(){ selObj=null; if(selBox){ scene&&scene.remove(selBox); selBox=null; } window.__renderEditPanel&&window.__renderEditPanel(); }
-function select(o){ selObj=o; if(selBox) scene.remove(selBox); selBox=new THREE.BoxHelper(o,0xcf9d42); scene.add(selBox); window.__renderEditPanel&&window.__renderEditPanel(); }
+function clearSel(){ if(typeof redraw3D==='function') redraw3D(); selObj=null; if(selBox){ scene&&scene.remove(selBox); selBox=null; } window.__renderEditPanel&&window.__renderEditPanel(); }
+function select(o){ redraw3D(); selObj=o; if(selBox) scene.remove(selBox); selBox=new THREE.BoxHelper(o,0xcf9d42); scene.add(selBox); window.__renderEditPanel&&window.__renderEditPanel(); }
 function saveSel(){ colCache=null; if(!selObj) return; const B=selObj.userData.base; window.__SFC_SAVE3D(selObj.userData.editId,{dx:selObj.position.x-B.x,dy:selObj.position.y-B.y,dz:selObj.position.z-B.z,rot:selObj.rotation.y-B.ry}); selBox&&selBox.update(); } const keys={}; const clock=new THREE.Clock();
 const MAROON=0x6e0c2c, GOLD=0xcf9d42;
 
@@ -4951,7 +4956,7 @@ function buildDanieCraven(group, scenery){
         pos.push(mx*R[b],-420,mz*R[b], mx*R[b],y,mz*R[b]); col.push(bot.r,bot.g,bot.b, top.r,top.g,top.b); if(k<720){ const q=k*2; idx.push(q,q+1,q+2, q+1,q+3,q+2); } }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx);
       const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide})); m.raycast=()=>{}; m.frustumCulled=false; hz.add(m); }
-    group.add(hz); DC_HZ=hz; }
+    hz.userData.noBake=true; group.add(hz); DC_HZ=hz; }
 }
 
 let builtVenue=null, naAdded=false, scenery=null, groundPlane=null, resetView=null;
@@ -5186,7 +5191,7 @@ function buildDHLContext(sc){ /* omgeving buiten het modelgebied (7 dec, Jurre: 
         p.push(mx*R[b],-420,mz*R[b], mx*R[b],y,mz*R[b]); cc.push(fogC.r,fogC.g,fogC.b, top.r,top.g,top.b); if(k<720){ const q=k*2; ix.push(q,q+1,q+2, q+1,q+3,q+2); } }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3)); g.setIndex(ix);
       const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide})); m.raycast=()=>{}; m.frustumCulled=false; hz.add(m); }
-    G.add(hz); DHL_HZ=hz; }
+    hz.userData.noBake=true; G.add(hz); DHL_HZ=hz; }
   G.traverse(o=>{ if(o.isMesh && o!==gr) o.raycast=()=>{}; });
 }
 function buildDHLSite(sc){ // terrein van het DHL Stadium in wereldcoördinaten (x = oost, z = zuid, m), opnieuw opgemeten 3 dec 2026 op de Esri-luchtfoto z20 (0,124 m/px), Street View sep 2026 en de officiële stadionkaart (North/Main/South Gate)
@@ -6046,8 +6051,25 @@ function buildAthlone(group){
   vParking.avoid=null; vParking.keep=null; vParking.keepLine=null;
 }
 
+// Gebouwde stadions bewaren (12 dec 2026): terug naar een stadion dat je al open had = direct klaar, niet opnieuw bouwen.
+// Alleen op computers met genoeg geheugen; op telefoons wordt het vorige stadion juist netjes opgeruimd (anders loopt het geheugen vol bij vaak wisselen).
+const VCACHE=new Map(), VCACHE_ON=!SMALL3 && !(navigator.deviceMemory && navigator.deviceMemory<4);
+function dispose3D(roots){ const seen=new Set(); for(const r of roots) if(r) r.traverse(o=>{ if(o.geometry&&!seen.has(o.geometry)){ seen.add(o.geometry); o.geometry.dispose(); }
+  const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]; for(const m of ms){ if(seen.has(m)) continue; seen.add(m); for(const k of MAPK) if(m[k]&&m[k].isTexture&&!seen.has(m[k])){ seen.add(m[k]); m[k].dispose(); } m.dispose(); } }); }
+function venueEnv(V){ const custom = V.id==='dhl' || V.id==='athlone'; if(groundPlane) groundPlane.position.y=(V.id==='dhl')?-0.3:0;
+  { const far=custom; scene.fog.near=far?520:350; scene.fog.far=far?1700:900; scene.userData.fog=[scene.fog.near,scene.fog.far]; camera.far=2500; camera.updateProjectionMatrix();
+    scene.traverse(o=>{ if(o.isHemisphereLight) o.intensity=V.id==='dhl'?0.62:0.9; if(o.isDirectionalLight){ o.intensity=V.id==='dhl'?2.2:1.6; const r=V.id==='dhl'?200:(custom?150:125); if(V.id==='dhl') o.position.set(-50,175,-165); else o.position.set(-120,180,90); /* DHL: zon uit het noorden (zuidelijk halfrond); dakschaduw over de noordhelft van het veld zoals op Jurre's foto 10 dec */ Object.assign(o.shadow.camera,{left:-r,right:r,top:r,bottom:-r,far:r*2+250}); o.shadow.camera.updateProjectionMatrix(); } }); } }
+function venueFinish(V){ const naR = V.id==='dhl'?192:V.id==='athlone'?215:140, naY = V.id==='dhl'?1.3:1.5; // DHL: noordpijl voorbij het talud en de ringweg, op maaiveld (podium nu 7 m) /* noordpijl: geplaatst na de draaiing van het stadion, zie placeNorth */
+  stadium.rotation.y = -V.rot*Math.PI/180; stadium.updateMatrixWorld(true); placeNorth(naR,naY); redraw3D(6); if(renderer) renderer.shadowMap.needsUpdate=true;
+  const rs=document.getElementById('rotSlider'); if(rs){ rs.value=V.rot; document.getElementById('rotLbl').textContent=V.rot+'°'; } }
 function buildStadium(){
-  const V=window.__SFC_VENUE(); builtVenue=V.id; editables=[]; if(typeof clearSel==='function') clearSel();
+  const V=window.__SFC_VENUE(); if(typeof clearSel==='function') clearSel();
+  if(stadium && builtVenue){ if(VCACHE_ON) VCACHE.set(builtVenue,{stadium,scenery,editables,DC_HZ,DHL_HZ,col:colCache}); else { dispose3D([stadium,scenery]); colCache=null; } }
+  builtVenue=V.id;
+  const hit=VCACHE_ON && VCACHE.get(V.id);
+  if(hit){ VCACHE.delete(V.id); if(stadium) scene.remove(stadium); if(scenery) scene.remove(scenery);
+    ({stadium,scenery,editables,DC_HZ,DHL_HZ}=hit); colCache=hit.col; scene.add(stadium); scene.add(scenery); venueEnv(V); venueFinish(V); return; }
+  editables=[];
   if(stadium){ scene.remove(stadium); }
   stadium=new THREE.Group(); scene.add(stadium);
   if(scenery) scene.remove(scenery); scenery=new THREE.Group(); scene.add(scenery);
@@ -6101,13 +6123,9 @@ function buildStadium(){
     head.position.set(x,36.5,z); head.lookAt(0,0,0); stadium.add(head);
   }
   }
-  // north arrow on ground
-  const naR = V.id==='dhl'?192:V.id==='athlone'?215:140, naY = V.id==='dhl'?1.3:1.5; // DHL: noordpijl voorbij het talud en de ringweg, op maaiveld (podium nu 7 m) /* noordpijl: geplaatst na de draaiing van het stadion, zie placeNorth */
-  { const far=custom; scene.fog.near=far?520:350; scene.fog.far=far?1700:900; scene.userData.fog=[scene.fog.near,scene.fog.far]; camera.far=2500; camera.updateProjectionMatrix();
-    scene.traverse(o=>{ if(o.isHemisphereLight) o.intensity=V.id==='dhl'?0.62:0.9; if(o.isDirectionalLight){ o.intensity=V.id==='dhl'?2.2:1.6; const r=V.id==='dhl'?200:(custom?150:125); if(V.id==='dhl') o.position.set(-50,175,-165); else o.position.set(-120,180,90); /* DHL: zon uit het noorden (zuidelijk halfrond); dakschaduw over de noordhelft van het veld zoals op Jurre's foto 10 dec */ Object.assign(o.shadow.camera,{left:-r,right:r,top:r,bottom:-r,far:r*2+250}); o.shadow.camera.updateProjectionMatrix(); } }); }
-  zLayers([stadium,scenery,groundPlane]); colCache=null; bakeStatic(stadium);
-  stadium.rotation.y = -V.rot*Math.PI/180; stadium.updateMatrixWorld(true); placeNorth(naR,naY);
-  const rs=document.getElementById('rotSlider'); if(rs){ rs.value=V.rot; document.getElementById('rotLbl').textContent=V.rot+'°'; }
+  venueEnv(V);
+  zLayers([stadium,scenery,groundPlane]); colCache=null; bakeStatic(stadium); bakeStatic(scenery);
+  venueFinish(V);
 }
 
 // kaartpositie -> 3D: voor Danie Craven via een ijking op vaste punten (stadion, tribune, parkeerterrein, zwembad, rotonde), daarna mee met de draaiing van het model
@@ -6172,9 +6190,9 @@ function vHits(x,z,thin){ gSigCheck(); if(!vGrid) vGridBuild(); const L=vGrid.ce
     const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz); const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d, v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d, w=1-u-v;
     if(u<-1e-6||v<-1e-6||w<-1e-6) continue; const y=u*ay+v*by+w*cy; if(y<=60&&y>=-20) out.push(y); }
   return out.sort((p,q)=>q-p); }
-function markerGround(x,z){ return gMemo('m',x,z,()=>edit3D?markerGround0(x,z):(()=>{ for(const y of vHits(x,z)) if(y<=12) return Math.max(0,y); return 0; })()); }
+function markerGround(x,z){ return gMemo('m',x,z,()=>edit3D?markerGround0(x,z):(()=>{ for(const y of vHits(x,z)) if(y<=12.001) return Math.max(0,y); return 0; })()); }
 function markerGround0(x,z){ const objs=[stadium,scenery].filter(Boolean); if(!objs.length) return 0; const rc=new THREE.Raycaster(new THREE.Vector3(x,60,z),new THREE.Vector3(0,-1,0),0,80); rc.camera=camera;
-  const ok=h=>{ if(h.point.y>12||h.object.isSprite||h.object.isLine||h.object.isInstancedMesh) return false; const m=h.object.material; if(m&&!Array.isArray(m)&&m.transparent&&m.opacity<0.5) return false; for(let o=h.object;o;o=o.parent){ if(o.visible===false||o===window.__SFC_SAFE3D) return false; } return true; };
+  const ok=h=>{ if(h.point.y>12.001||h.object.isSprite||h.object.isLine||h.object.isInstancedMesh) return false; const m=h.object.material; if(m&&!Array.isArray(m)&&m.transparent&&m.opacity<0.5) return false; for(let o=h.object;o;o=o.parent){ if(o.visible===false||o===window.__SFC_SAFE3D) return false; } return true; };
   const hit=rc.intersectObjects(objs,true).find(ok); return hit?Math.max(0,hit.point.y):0; }
 function hekGround(x,z){ return gMemo('h',x,z,()=>hekGround0(x,z)); }
 function hekGround0(x,z){ const objs=[stadium,scenery].filter(Boolean); if(!objs.length) return 0; const rc=new THREE.Raycaster(new THREE.Vector3(x,6,z),new THREE.Vector3(0,-1,0),0,7); rc.camera=camera;
@@ -6200,9 +6218,9 @@ function buildBarriers(r){
     for(const sx of [-1,1]){ o.position.set(sx*(G.hw-0.12),0,0); o.updateMatrix(); fo.setMatrixAt(nf++,base.matrix.clone().multiply(o.matrix)); } });
 }
 let prevPos3={};
-function moveMarkers3D(){ if(!markerGroup) return; const now=performance.now();
-  for(const g of markerGroup.children){ const m=g.userData.mv; if(!m) continue; const t=Math.min(1,(now-m.t0)/1100), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; g.position.lerpVectors(m.a,m.b,e); if(t>=1) delete g.userData.mv; } }
-function buildMarkers(){
+function moveMarkers3D(){ if(!markerGroup) return false; const now=performance.now(); let moving=false;
+  for(const g of markerGroup.children){ const m=g.userData.mv; if(!m) continue; const t=Math.min(1,(now-m.t0)/1100), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; g.position.lerpVectors(m.a,m.b,e); if(t>=1) delete g.userData.mv; else moving=true; } return moving; }
+function buildMarkers(){ redraw3D();
   if(markerGroup){ scene.remove(markerGroup); markerGroup.traverse(o=>{o.geometry&&o.geometry.dispose();}); }
   if(routeGroup){ scene.remove(routeGroup); routeGroup.traverse(o=>{ if(o.geometry && !o.isInstancedMesh) o.geometry.dispose(); }); }
   markerGroup=new THREE.Group(); routeGroup=new THREE.Group(); pickables=[]; if(stadium) stadium.updateMatrixWorld(true); if(scenery) scenery.updateMatrixWorld(true);
@@ -6369,7 +6387,7 @@ function init(el){
 let cmpN=null, cmpV=null;
 function updCompass(){ const nd=container&&container.querySelector('.v3cmp .nd'); if(!nd) return; const vid=window.__SFC_VENUE().id; if(!cmpN||cmpV!==vid+(stadium?stadium.rotation.y:0)){ cmpN=northDir(); cmpV=vid+(stadium?stadium.rotation.y:0); }
   const f=new THREE.Vector3(); camera.getWorldDirection(f); f.y=0; if(f.lengthSq()<1e-6) return; f.normalize(); const u=cmpN.x*f.x+cmpN.z*f.z, v=cmpN.x*(-f.z)+cmpN.z*f.x;
-  nd.style.transform='rotate('+(Math.atan2(v,u)*180/Math.PI).toFixed(1)+'deg)'; }
+  const tr='rotate('+(Math.atan2(v,u)*180/Math.PI).toFixed(1)+'deg)'; if(tr!==nd._tr){ nd._tr=tr; nd.style.transform=tr; } } // alleen bij verandering (scheelt elke frame een stijlberekening)
 function toWorld(x,y,z){ return stadium.localToWorld(new THREE.Vector3(x,y,z)); }
 function goView(v,help){
   walk = v==='walk'; controls.enabled=!walk; { const w=document.getElementById('spdWrap'); if(w) w.style.display=walk?'flex':'none'; } for(const k in keys) keys[k]=false; if(!walk){ camera.up.set(0,1,0); camera.rotation.order='XYZ'; }
@@ -6396,7 +6414,7 @@ function goView(v,help){
   help.classList.remove('fade'); clearTimeout(help._t); if(SMALL3||TOUCH3) help._t=setTimeout(()=>help.classList.add('fade'),SMALL3?4000:7000); help.onclick=()=>help.classList.add('fade'); // tik = weg
 }
 
-function resize(){ if(!container) return; const w=container.clientWidth, h=container.clientHeight; if(!w||!h) return; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+function resize(){ redraw3D(); if(!container) return; const w=container.clientWidth, h=container.clientHeight; if(!w||!h) return; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 
 // ---- rondlopen met zwaartekracht: trappen op, niet door muren ----
 let walkSpeed=5; const EYE=1.7, STEP=0.55, RAD=0.35; let feetY=0; const wRay=new THREE.Raycaster();
@@ -6425,8 +6443,9 @@ function colCast(origin,dir,far,noGhost){
   wRay.set(_cv,d); wRay.far=far; const L=Math.max(far*Math.max(Math.abs(d.x),Math.abs(d.z)),0)+0.5, set=new Set();
   for(let i=Math.floor((_cv.x-L)/CELL);i<=Math.floor((_cv.x+L)/CELL);i++) for(let j=Math.floor((_cv.z-L)/CELL);j<=Math.floor((_cv.z+L)/CELL);j++){ const a=colCache.cells.get(i+','+j); if(a) for(const m of a) if(!(noGhost&&m.userData.ghost)) set.add(m); }
   if(!set.size) return null; const h=wRay.intersectObjects([...set],false); return h[0]||null; }
-function matKey(m){ if(['map','normalMap','alphaMap','emissiveMap','roughnessMap','aoMap','lightMap','bumpMap','envMap'].some(k=>m[k])||m.transparent) return m.uuid;
-  return [m.userData&&m.userData.sfcZB,m.type,m.color&&m.color.getHexString(),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.side,m.vertexColors,m.wireframe,m.opacity,m.polygonOffset,m.polygonOffsetFactor,m.depthTest,m.depthWrite,m.visible].join(); }
+const MAPK=['map','normalMap','alphaMap','emissiveMap','roughnessMap','metalnessMap','aoMap','lightMap','bumpMap','envMap','displacementMap','specularMap','gradientMap'];
+function matKey(m,noCol){ if(m.transparent) return m.uuid; const mk=MAPK.filter(k=>m[k]); if(mk.length&&mk.some(k=>!m[k].isTexture)) return m.uuid; // zelfde textuur + zelfde instellingen = samenvoegbaar
+  return [mk.map(k=>k+':'+m[k].uuid).join('/'),m.normalScale&&m.normalScale.x,m.bumpScale,noCol?'vc':'',m.userData&&m.userData.sfcZB,m.type,!noCol&&m.color&&m.color.getHexString(),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.side,m.vertexColors,m.wireframe,m.opacity,m.polygonOffset,m.polygonOffsetFactor,m.depthTest,m.depthWrite,m.visible,m.fog,m.toneMapped,m.alphaTest,m.colorWrite,m.onBeforeCompile===zbHook?'zb':String(m.onBeforeCompile).length].join(); }
 // platte laagjes (dikte < 4 mm) die binnen 5 cm boven andere platte laagjes liggen krijgen per stapje hoger een beetje dieptevoorrang (setZB, zie boven);
 // bestaande polygonOffset-materialen krijgen hun offset nu echt (11 dec 2026: flikkerende klinkers/grasbermen bij DHL en Athlone)
 function zLayers(roots){ const flat=[], b=new THREE.Box3(), cache=new Map();
@@ -6438,37 +6457,64 @@ function zLayers(roots){ const flat=[], b=new THREE.Box3(), cache=new Map();
   for(const [o,y] of flat){ const k=Math.round(y*5000); let rank=0; for(const l of lv){ if(l>=k) break; if(l>k-250) rank++; } if(!rank){ if(o.userData.zMat0) o.material=o.userData.zMat0; continue; } rank=Math.min(rank,8);
     const m=o.userData.zMat0||o.material; o.userData.zMat0=m; const base=m.userData.sfcZB||0, key=m.uuid+'|'+rank; let c=cache.get(key);
     if(!c){ c=m.clone(); setZB(c,base-rank); cache.set(key,c); } o.material=c; } }
-function bakeStatic(root){
-  const parents=[]; root.traverse(o=>{ if(o.children&&o.children.length>1) parents.push(o); });
+// Statische delen samenvoegen tot zo min mogelijk tekenopdrachten (12 dec 2026, Jurre: "alles iets sneller").
+// Vroeger alleen broertjes binnen dezelfde groep (bakeStatic); nu door de hele boom heen, ook de omgeving (scenery).
+// Grenzen waar NIET overheen wordt samengevoegd: bewerkbare objecten (editId), posten (userData.id), de brandveiligheidslaag,
+// noGrid (DHL-omgeving), noBake (horizon die met de camera meeschuift) en onzichtbare (botsing)objecten. Daarbinnen wordt apart samengevoegd.
+// kleurmengen: meshes die alleen in kleur verschillen (zelfde soort materiaal, geen textuur) worden één mesh met de kleur per hoekpunt (zelfde beeld)
+function bakeVC(m){ const x=m.material; return !Array.isArray(x)&&!m.geometry.attributes.color&&!x.vertexColors&&!x.map&&!x.transparent&&x.color&&(x.isMeshStandardMaterial||x.isMeshLambertMaterial||x.isMeshBasicMaterial||x.isMeshPhongMaterial); }
+function bakeKey(m){ const mats=Array.isArray(m.material)?m.material:[m.material]; const g=m.geometry, vc=bakeVC(m), at=['position','normal','uv','color'].filter(k=>g.attributes[k]||(vc&&k==='color'));
+  return mats.map(x=>matKey(x,vc)).join('#')+'|'+m.castShadow+m.receiveShadow+'|'+m.renderOrder+'|'+(m.frustumCulled?1:0)+(Object.prototype.hasOwnProperty.call(m,'raycast')?'r':'')+'|'+at.map(k=>k+(g.attributes[k]?g.attributes[k].itemSize:3)).join(','); }
+function bakeOk(m){ if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||m.children.length||!m.material||!m.visible||m.userData.editId||m.userData.id!==undefined||m.morphTargetInfluences) return false;
+  if(Object.prototype.hasOwnProperty.call(m,'onBeforeRender')||m.layers.mask!==1) return false;
+  const mats=Array.isArray(m.material)?m.material:[m.material]; if(mats.some(x=>!x||x.transparent||x.aoMap||x.lightMap)) return false;
+  const g=m.geometry; if(!g||!g.attributes.position||g.morphAttributes&&Object.keys(g.morphAttributes).length) return false; if(Array.isArray(m.material)&&!g.groups.length) return false;
+  if(g.attributes.uv&&g.attributes.uv.itemSize!==2) return false; return true; }
+function bakeMerge(root,list){ // list: [{m, M}] met M = matrix van de mesh t.o.v. root
   const keep=['position','normal','uv','color'], nmx=new THREE.Matrix3(), v=new THREE.Vector3();
-  for(const par of parents){ const buckets=new Map();
-    for(const m of par.children){ if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||m.children.length||!m.material||!m.visible||m.userData.editId||m.userData.id!==undefined||m.morphTargetInfluences) continue;
-      const mats=Array.isArray(m.material)?m.material:[m.material]; if(mats.some(x=>!x||x.transparent)) continue;
-      const g=m.geometry; if(!g||!g.attributes.position) continue; if(Array.isArray(m.material)&&!g.groups.length) continue;
-      const at=keep.filter(k=>g.attributes[k]); if(at.includes('uv')&&g.attributes.uv.itemSize!==2) continue;
-      const key=mats.map(matKey).join('#')+'|'+m.castShadow+m.receiveShadow+'|'+m.renderOrder+'|'+at.map(k=>k+g.attributes[k].itemSize).join(',');
-      (buckets.get(key)||buckets.set(key,[]).get(key)).push(m); }
-    for(const list of buckets.values()){ if(list.length<2) continue; const g0=list[0].geometry, at=keep.filter(k=>g0.attributes[k]), mats=Array.isArray(list[0].material)?list[0].material:[list[0].material];
-      let nv=0; for(const m of list) nv+=m.geometry.attributes.position.count;
-      const arrs={}; for(const k of at) arrs[k]=new Float32Array(nv*g0.attributes[k].itemSize); const slots=mats.map(()=>[]); let vo=0;
-      for(const m of list){ const g=m.geometry; m.updateMatrix(); const M=m.matrix, flip=M.determinant()<0; nmx.getNormalMatrix(M); const n=g.attributes.position.count;
-        for(const k of at){ const A=g.attributes[k], is=A.itemSize, out=arrs[k];
-          for(let i=0;i<n;i++){ if(k==='position'){ v.fromBufferAttribute(A,i).applyMatrix4(M); out[(vo+i)*3]=v.x; out[(vo+i)*3+1]=v.y; out[(vo+i)*3+2]=v.z; }
-            else if(k==='normal'){ v.fromBufferAttribute(A,i).applyMatrix3(nmx).normalize(); out[(vo+i)*3]=v.x; out[(vo+i)*3+1]=v.y; out[(vo+i)*3+2]=v.z; }
-            else for(let q=0;q<is;q++) out[(vo+i)*is+q]=A.array[i*is+q]; } }
-        const cnt=g.index?g.index.count:n, ix=t=>g.index?g.index.getX(t):t;
-        const grs=Array.isArray(m.material)?g.groups:[{start:0,count:cnt,materialIndex:0}];
-        for(const gr of grs){ const sl=slots[gr.materialIndex]; if(!sl) continue; const end=Math.min(cnt,gr.start+gr.count);
-          for(let t=gr.start;t+2<end+0;t+=3){ sl.push(vo+ix(t), vo+ix(flip?t+2:t+1), vo+ix(flip?t+1:t+2)); } }
-        vo+=n; }
-      const G=new THREE.BufferGeometry(); for(const k of at) G.setAttribute(k,new THREE.BufferAttribute(arrs[k],g0.attributes[k].itemSize));
-      const idx=new Uint32Array(slots.reduce((s,x)=>s+x.length,0)); let io=0; const used=[];
-      slots.forEach((sl,i)=>{ if(!sl.length) return; G.addGroup(io,sl.length,used.length); used.push(mats[i]); idx.set(sl,io); io+=sl.length; });
-      G.setIndex(new THREE.BufferAttribute(idx,1)); G.computeBoundingSphere(); G.computeBoundingBox();
-      const mm=new THREE.Mesh(G,used.length===1?used[0]:used); if(used.length===1) G.clearGroups(); mm.castShadow=list[0].castShadow; mm.receiveShadow=list[0].receiveShadow; mm.renderOrder=list[0].renderOrder;
-      for(const m of list) par.remove(m); par.add(mm); } } }
+  const g0=list[0].m.geometry, vc=bakeVC(list[0].m), at=keep.filter(k=>g0.attributes[k]||(vc&&k==='color')); let mats=Array.isArray(list[0].m.material)?list[0].m.material:[list[0].m.material];
+  if(vc && list.some(e=>!e.m.material.color.equals(mats[0].color))){ const m0=mats[0], c=m0.clone(); c.vertexColors=true; c.color.setRGB(1,1,1); if(m0.onBeforeCompile===zbHook) setZB(c,m0.userData.sfcZB||0); mats=[c]; } else if(vc) at.splice(at.indexOf('color'),1);
+  const isz=k=>k==='color'&&!g0.attributes.color?3:g0.attributes[k].itemSize;
+  let nv=0; for(const {m} of list) nv+=m.geometry.attributes.position.count;
+  const arrs={}; for(const k of at) arrs[k]=new Float32Array(nv*isz(k)); const slots=mats.map(()=>[]); let vo=0;
+  for(const {m,M} of list){ const g=m.geometry, flip=M.determinant()<0; nmx.getNormalMatrix(M); const n=g.attributes.position.count;
+    for(const k of at){ const A=g.attributes[k], out=arrs[k];
+      if(k==='color'&&!A){ const c=m.material.color; for(let i=0;i<n;i++){ out[(vo+i)*3]=c.r; out[(vo+i)*3+1]=c.g; out[(vo+i)*3+2]=c.b; } continue; }
+      const is=A.itemSize;
+      if(k==='position'){ for(let i=0;i<n;i++){ v.fromBufferAttribute(A,i).applyMatrix4(M); out[(vo+i)*3]=v.x; out[(vo+i)*3+1]=v.y; out[(vo+i)*3+2]=v.z; } }
+      else if(k==='normal'){ for(let i=0;i<n;i++){ v.fromBufferAttribute(A,i).applyMatrix3(nmx).normalize(); out[(vo+i)*3]=v.x; out[(vo+i)*3+1]=v.y; out[(vo+i)*3+2]=v.z; } }
+      else for(let i=0;i<n;i++) for(let q=0;q<is;q++) out[(vo+i)*is+q]=A.getComponent?A.getComponent(i,q):A.array[i*is+q]; }
+    const cnt=g.index?g.index.count:n, ix=t=>g.index?g.index.getX(t):t;
+    const grs=Array.isArray(m.material)?g.groups:[{start:0,count:cnt,materialIndex:0}];
+    for(const gr of grs){ const sl=slots[gr.materialIndex]; if(!sl) continue; const end=Math.min(cnt,gr.start+gr.count);
+      for(let t=gr.start;t+2<end;t+=3){ sl.push(vo+ix(t), vo+ix(flip?t+2:t+1), vo+ix(flip?t+1:t+2)); } }
+    vo+=n; }
+  const G=new THREE.BufferGeometry(); for(const k of at) G.setAttribute(k,new THREE.BufferAttribute(arrs[k],isz(k)));
+  const idx=new Uint32Array(slots.reduce((s,x)=>s+x.length,0)); let io=0; const used=[];
+  slots.forEach((sl,i)=>{ if(!sl.length) return; G.addGroup(io,sl.length,used.length); used.push(mats[i]); idx.set(sl,io); io+=sl.length; });
+  G.setIndex(new THREE.BufferAttribute(idx,1)); G.computeBoundingSphere(); G.computeBoundingBox();
+  const f=list[0].m, mm=new THREE.Mesh(G,used.length===1?used[0]:used); if(used.length===1) G.clearGroups(); mm.castShadow=f.castShadow; mm.receiveShadow=f.receiveShadow; mm.renderOrder=f.renderOrder; mm.frustumCulled=f.frustumCulled;
+  if(Object.prototype.hasOwnProperty.call(f,'raycast')) mm.raycast=f.raycast;
+  for(const {m} of list) m.parent.remove(m); root.add(mm); }
+function bakeStatic(root){ if(!root) return;
+  const buckets=new Map(), sub=[], plain=o=>!o.isMesh&&!o.isSprite&&!o.isLine&&!o.isPoints&&!o.isLight&&!o.isCamera&&(o.type==='Group'||o.type==='Object3D');
+  const border=o=>!o.visible||o.userData.editId||o.userData.id!==undefined||o.userData.noGrid||o.userData.noBake||o===window.__SFC_SAFE3D;
+  const loc=o=>{ if(o.matrixAutoUpdate) o.updateMatrix(); return o.matrix; };
+  const walk=(node,rel)=>{ for(const c of node.children){
+      if(border(c)){ if(c.visible&&!c.userData.noBake&&c.children.length) sub.push(c); continue; }
+      const M=rel?new THREE.Matrix4().multiplyMatrices(rel,loc(c)):loc(c).clone();
+      if(bakeOk(c)){ const k=bakeKey(c); (buckets.get(k)||buckets.set(k,[]).get(k)).push({m:c,M}); }
+      else if(plain(c)) walk(c,M);
+      else if(c.children.length) sub.push(c); } };
+  walk(root,null);
+  for(const list of buckets.values()) if(list.length>1) bakeMerge(root,list);
+  // lege tussengroepen opruimen (scheelt werk per beeld)
+  const prune=o=>{ for(const c of [...o.children]){ if(plain(c)&&!border(c)){ prune(c); if(!c.children.length) o.remove(c); } } }; prune(root);
+  for(const c of sub) bakeStatic(c); }
 // camera nooit onder de grond (Jurre 2 dec): zit er geen oppervlak onder de camera maar wel een grondvlak (bovenkant) erboven, dan zit je eronder -> erbovenop zetten
-function camFloorFix(p){ if(!stadium) return Math.max(p.y,0.8); if(!colCache||colCache.id!==stadium.uuid) buildCol(); stadium.updateMatrixWorld(); _cv.copy(p); stadium.worldToLocal(_cv);
+// botsingsrooster pas bouwen als de browser even niets te doen heeft (12 dec 2026): scheelt ca. 0,5 s bij het eerste 3D-beeld; lopen bouwt het meteen als het nodig is
+let colIdle=null; function colLater(){ if(colIdle) return; const go=()=>{ colIdle=null; if(stadium&&(!colCache||colCache.id!==stadium.uuid)) buildCol(); }; colIdle=window.requestIdleCallback?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500); }
+function camFloorFix(p){ if(!stadium) return Math.max(p.y,0.8); if(!colCache||colCache.id!==stadium.uuid){ colLater(); return Math.max(p.y,0.8); } stadium.updateMatrixWorld(); _cv.copy(p); stadium.worldToLocal(_cv);
   const a=colCache.cells.get(Math.floor(_cv.x/CELL)+','+Math.floor(_cv.z/CELL)); let y=Math.max(p.y,0.8); if(!a) return y; const ms2=a.filter(m=>!m.userData.ghost);
   wRay.set(_cv,new THREE.Vector3(0,-1,0)); wRay.far=2000; if(wRay.intersectObjects(ms2,false).length) return y;
   wRay.set(_cv,new THREE.Vector3(0,1,0)); wRay.far=2000; const h=wRay.intersectObjects(ms2,false)[0]; if(h&&h.face&&h.face.normal.y>0.2) y=Math.max(y,h.point.y+0.8); return y; }
@@ -6500,7 +6546,7 @@ function declutter(){ const W=renderer.domElement.clientWidth, H=renderer.domEle
     boxes.push(b); l.visible=true; } }
 function loop(){
   if(!running) return; requestAnimationFrame(loop);
-  const dt=Math.min(clock.getDelta(),.1); updateFlow3D(dt); moveMarkers3D(); updCompass();
+  const dt=Math.min(clock.getDelta(),.1); updateFlow3D(dt); const anim=moveMarkers3D() | (flowMesh&&flowMesh.parent&&flowMesh.count>0); updCompass();
   if(DHL_HZ && DHL_HZ.parent){ DHL_HZ.position.set(camera.position.x,0,camera.position.z); }
   if(DC_HZ && DC_HZ.parent===stadium){ const l=stadium.worldToLocal(camera.position.clone()); DC_HZ.position.set(l.x,0,l.z); }
   if(walk){
@@ -6517,16 +6563,33 @@ function loop(){
   } else { controls.update(); keepAbove(); const fb=scene.userData.fog; if(fb){ const d=Math.max(0,camera.position.distanceTo(controls.target)-150); scene.fog.near=fb[0]+d; scene.fog.far=fb[1]+d*1.5; } } // nevel schuift mee met de afstand: ver uitzoomen maakt het stadion niet wit (Jurre 2 dec)
   // labels alleen tonen als je dichtbij bent (of bij de geselecteerde post), anders wordt het een onleesbare wolk
   { const sig=(stadium?stadium.uuid+stadium.rotation.y:'')+'|'+(markerGroup?markerGroup.uuid+markerGroup.children.length:''); if(sig!==shadowSig||edit3D){ shadowSig=sig; renderer.shadowMap.needsUpdate=true; } }
-  renderer.render(scene,camera);
+  // alleen tekenen als er iets verandert (12 dec 2026): camera bewogen, animatie (mensenstroom, posten die verschuiven), lopen, bewerken,
+  // of net een wijziging (redraw3D). Stilstaand beeld: 4x per seconde ter controle i.p.v. 60x. Scheelt veel rekenwerk en batterij, vooral op telefoon.
+  const now=performance.now(), cm=camera.matrixWorld.elements, pm=camera.projectionMatrix.elements; let moved=false;
+  for(let i=0;i<16;i++){ if(cm[i]!==camLast[i]||pm[i]!==camLast[16+i]){ moved=true; camLast[i]=cm[i]; camLast[16+i]=pm[i]; } }
+  if(moved||anim||walk||edit3D||redrawN>0||now-lastDraw>250){ if(redrawN>0) redrawN--; lastDraw=now; renderer.render(scene,camera); }
 }
+// eigen versie van compileAsync (die van three r160 struikelt over materialen zonder programma): alles compileren, dan wachten tot de GPU klaar is (max 10 s)
+function warmShaders(){ let mats; try{ mats=renderer.compile(scene,camera); }catch(e){ return Promise.resolve(); } const t0=performance.now();
+  return new Promise(res=>{ const tick=()=>{ try{ for(const m of mats){ const pr=renderer.properties.get(m).currentProgram; if(!pr||pr.isReady()) mats.delete(m); } }catch(e){ mats.clear(); } if(!mats.size||performance.now()-t0>10000) res(); else setTimeout(tick,16); }; tick(); }); }
+const camLast=new Float64Array(32); let redrawN=3, lastDraw=0; function redraw3D(n){ redrawN=Math.max(redrawN,n||3); }
 
 window.Stadium3D_view=(p,q)=>{ if(!inited) return 'not loaded'; walk=false; controls.enabled=true; camera.position.copy(toWorld(...p)); controls.target.copy(toWorld(...q)); controls.update(); return 'ok'; };
 window.Stadium3D={
   show(el,state,visible,pick){ curState=state; curVisible=visible; onPick=pick; if(!inited) init(el);
     // terug naar 3D zonder wijzigingen: markers/routes/mensenstroom niet opnieuw opbouwen (scheelt een hapering bij Map/3D wisselen)
     let sig=''; try{ const F=window.__SFC_FLOW; sig=JSON.stringify([state.items,state.routes,state.zones,visible,window.__SFC_PHASE&&window.__SFC_PHASE(),F&&F.on(),highlightId,window.__SFC_VENUE().id,stadium&&stadium.uuid]); }catch(e){ sig=''; }
-    if(!sig || sig!==this._sig || !markerGroup){ buildMarkers(); this._sig=sig; } resize(); if(!running){running=true; clock.getDelta(); loop();} },
+    if(!sig || sig!==this._sig || !markerGroup){ buildMarkers(); this._sig=sig; } redraw3D(); resize(); if(!running){running=true; clock.getDelta();
+      // shaders van een nieuw stadion eerst klaarzetten (op de meeste browsers parallel, zonder dat de pagina vastloopt), dan pas tekenen
+      if(this._warmV!==builtVenue && renderer.compile){ this._warmV=builtVenue; return warmShaders().then(()=>{ if(running) loop(); }); }
+      loop(); } },
+  has(id){ return builtVenue===id || VCACHE.has(id); },
+  // vooraf bouwen terwijl je op de kaart kijkt (alleen computer, als je even niets doet): daarna opent 3D meteen
+  prebuild(el,state,visible){ if(running||SMALL3) return; const id=window.__SFC_VENUE().id; curState=state; curVisible=visible;
+    if(!inited) init(el); else if(builtVenue!==id){ buildStadium(); if(resetView) resetView(); }
+    if(this._warmV!==builtVenue){ this._warmV=builtVenue; warmShaders(); } },
   pause(){ running=false; },
+  redraw(){ redraw3D(); },
   refresh(state,visible){ curState=state; curVisible=visible; this._sig=''; if(inited) buildMarkers(); },
   highlight(id){ highlightId=id; this._sig=''; if(inited) buildMarkers(); },
   focus(id){
